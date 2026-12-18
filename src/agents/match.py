@@ -14,6 +14,16 @@ rival charged what it actually charged, divided by the largest profit on the
 grid so rewards lie in [0, 1]. External regret compares realized reward with
 the best fixed price in hindsight; swap regret with the best mapping from each
 price actually charged to a replacement price. Both are reported per period.
+
+Stochastic stage games (market making, Phase 5) are supported through outcome
+tables: ``outcomes[o, a0, a1]`` is the realized profit pair in outcome ``o``
+and ``cdf[a0, a1]`` the cumulative outcome probabilities. ``profits`` is then
+the *expected* profit table. Bandit-feedback learners (Q-learning, Exp3) learn
+from realized profits; full-information learners (Hedge, swap-regret, FTPL)
+receive the expected counterfactual profits, and regret and profits are
+measured from the expected table. Rewards are mapped to [0, 1] by
+``(profit - lo) / span``. With a single outcome no extra random numbers are
+drawn, so deterministic games reproduce exactly.
 """
 
 from __future__ import annotations
@@ -43,22 +53,29 @@ def _swap_regret(M):
 
 
 @njit(cache=True)
-def run_match(profits, types, params, static_dist, T, window, n_blocks, seed, record):
+def play(profits, outcomes, cdf, lo, span, types, params, static_dist, T, window, n_blocks,
+         seed, record):
     """Play T periods between agents of the given types.
+
+    For Q-learners ``params[k, 3]`` (if positive) is the number of consecutive
+    periods with an unchanged greedy strategy that counts as convergence; the
+    first period at which that happens is reported (the run does not stop).
 
     Returns
     -------
-    profit_full, profit_window : (2,) average profits
+    profit_full, profit_window : (2,) average (expected) profits
     price_window : (2,) average grid-price index over the last ``window`` periods
     freq_window : (2, m) action frequencies over the last ``window`` periods
     ext_full, swap_full, ext_window, swap_window : (2,) per-period regrets
     blocks : (n_blocks, 2) average price index in consecutive blocks of periods
     actions : (T, 2) if ``record`` else (0, 2)
+    joint_window : (m, m) joint action frequencies over the last ``window`` periods
+    conv_time : (2,) convergence period of each Q-learner, -1 if none
     """
     np.random.seed(seed)
     m = profits.shape[0]
     n_states = m * m
-    scale_r = profits.max()
+    K = outcomes.shape[0]
 
     # Algorithm state (allocated for every type; each agent uses its own part).
     q = np.zeros((2, n_states, m))
@@ -88,6 +105,10 @@ def run_match(profits, types, params, static_dist, T, window, n_blocks, seed, re
     blocks = np.zeros((n_blocks, 2))
     block_len = T // n_blocks
     actions = np.zeros((T if record else 0, 2), dtype=np.int64)
+    joint_window = np.zeros((m, m))
+    conv_time = np.full(2, -1, dtype=np.int64)
+    streak = np.zeros(2, dtype=np.int64)
+    realized = np.zeros(2)
 
     act = np.zeros(2, dtype=np.int64)
     r = np.zeros((2, m))
@@ -117,8 +138,18 @@ def run_match(profits, types, params, static_dist, T, window, n_blocks, seed, re
         a0, a1 = act[0], act[1]
         s_next = a0 * m + a1
         for b in range(m):
-            r[0, b] = profits[b, a1, 0] / scale_r
-            r[1, b] = profits[a0, b, 1] / scale_r
+            r[0, b] = (profits[b, a1, 0] - lo) / span
+            r[1, b] = (profits[a0, b, 1] - lo) / span
+        if K == 1:
+            realized[0] = outcomes[0, a0, a1, 0]
+            realized[1] = outcomes[0, a0, a1, 1]
+        else:
+            u = np.random.random()
+            o = 0
+            while o < K - 1 and u >= cdf[a0, a1, o]:
+                o += 1
+            realized[0] = outcomes[o, a0, a1, 0]
+            realized[1] = outcomes[o, a0, a1, 1]
 
         # ---- learning updates ----------------------------------------------
         for k in range(2):
@@ -131,18 +162,27 @@ def run_match(profits, types, params, static_dist, T, window, n_blocks, seed, re
                         best_next = q[k, s_next, b]
                 ak = act[k]
                 q[k, s, ak] = (1.0 - alpha) * q[k, s, ak] + alpha * (
-                    profits[a0, a1, k] + delta * best_next)
-                greedy[k, s] = np.argmax(q[k, s])
+                    realized[k] + delta * best_next)
+                g = np.argmax(q[k, s])
+                if g != greedy[k, s]:
+                    greedy[k, s] = g
+                    streak[k] = 0
+                else:
+                    streak[k] += 1
+                if conv_time[k] < 0 and params[k, 3] > 0 and streak[k] >= params[k, 3]:
+                    conv_time[k] = t + 1
             elif typ == HEDGE or typ == FTPL:
                 for b in range(m):
                     scores[k, b] += r[k, b]
             elif typ == EXP3:
-                exp3.update(scores[k], p[k], act[k], r[k, act[k]])
+                exp3.update(scores[k], p[k], act[k], (realized[k] - lo) / span)
             elif typ == SWAP:
                 swap_regret.update(bm[k], p[k], r[k])
 
         # ---- measurement ---------------------------------------------------
         in_window = t >= w_start
+        if in_window:
+            joint_window[a0, a1] += 1.0
         for k in range(2):
             ak = act[k]
             earned[k] += r[k, ak]
@@ -178,15 +218,40 @@ def run_match(profits, types, params, static_dist, T, window, n_blocks, seed, re
     profit_window /= window
     price_window /= window
     freq_window /= window
+    joint_window /= window
     last = T - block_len * (n_blocks - 1)
     for blk in range(n_blocks):
         blocks[blk] /= (block_len if blk < n_blocks - 1 else last)
     return (profit_full, profit_window, price_window, freq_window,
-            ext_full, swap_full, ext_window, swap_window, blocks, actions)
+            ext_full, swap_full, ext_window, swap_window, blocks, actions,
+            joint_window, conv_time)
+
+
+def deterministic_tables(profits):
+    """Outcome tables, CDF and reward scaling for a deterministic stage game."""
+    m = profits.shape[0]
+    lo = min(0.0, float(profits.min()))
+    return profits[None], np.ones((m, m, 1)), lo, float(profits.max()) - lo
+
+
+def run_match(profits, types, params, static_dist, T, window, n_blocks, seed, record):
+    """Deterministic-game match; returns the first ten outputs of :func:`play`."""
+    outcomes, cdf, lo, span = deterministic_tables(profits)
+    return play(profits, outcomes, cdf, lo, span, types, params, static_dist, T, window,
+                n_blocks, seed, record)[:10]
+
+
+def run_matches(profits, types, params, static_dist, T, window, n_blocks, seeds):
+    """Deterministic-game matches in parallel; returns the first nine outputs of
+    :func:`play_many`."""
+    outcomes, cdf, lo, span = deterministic_tables(profits)
+    return play_many(profits, outcomes, cdf, lo, span, types, params, static_dist, T, window,
+                     n_blocks, seeds)[:9]
 
 
 @njit(cache=True, parallel=True)
-def run_matches(profits, types, params, static_dist, T, window, n_blocks, seeds):
+def play_many(profits, outcomes, cdf, lo, span, types, params, static_dist, T, window,
+              n_blocks, seeds):
     """Run independent matches in parallel; per-session ``types`` (n, 2),
     ``params`` (n, 2, 4), ``static_dist`` (n, 2, m) and ``seeds`` (n,)."""
     n = seeds.shape[0]
@@ -200,9 +265,11 @@ def run_matches(profits, types, params, static_dist, T, window, n_blocks, seeds)
     ext_window = np.zeros((n, 2))
     swap_window = np.zeros((n, 2))
     blocks = np.zeros((n, n_blocks, 2))
+    joint_window = np.zeros((n, m, m))
+    conv_time = np.zeros((n, 2), dtype=np.int64)
     for i in prange(n):
-        out = run_match(profits, types[i], params[i], static_dist[i], T, window, n_blocks,
-                        seeds[i], False)
+        out = play(profits, outcomes, cdf, lo, span, types[i], params[i], static_dist[i], T,
+                   window, n_blocks, seeds[i], False)
         profit_full[i] = out[0]
         profit_window[i] = out[1]
         price_window[i] = out[2]
@@ -212,5 +279,7 @@ def run_matches(profits, types, params, static_dist, T, window, n_blocks, seeds)
         ext_window[i] = out[6]
         swap_window[i] = out[7]
         blocks[i] = out[8]
+        joint_window[i] = out[10]
+        conv_time[i] = out[11]
     return (profit_full, profit_window, price_window, freq_window,
-            ext_full, swap_full, ext_window, swap_window, blocks)
+            ext_full, swap_full, ext_window, swap_window, blocks, joint_window, conv_time)

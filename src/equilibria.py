@@ -7,7 +7,8 @@ programs over these sets therefore bounds the profit gain that no-regret
 learners can sustain on average, as a function of their measured regret.
 
 Regret and eps are in the same scaled units used by the match kernel:
-profits divided by the largest profit on the grid.
+profits divided by ``scale`` (by default the largest profit on the grid; for
+stochastic games, the span of realized profits used to scale rewards).
 """
 
 from __future__ import annotations
@@ -25,14 +26,23 @@ class EquilibriumBound:
     distribution: np.ndarray     # (m, m) joint distribution over price pairs
 
 
-def _constraints(profits, kind):
+def pure_nash(profits, tol: float = 1e-12) -> list[tuple[int, int]]:
+    """All pure Nash equilibria of a two-player stage game given as a payoff
+    table of shape (m, m, 2)."""
+    best0 = profits[:, :, 0].max(axis=0, keepdims=True)
+    best1 = profits[:, :, 1].max(axis=1, keepdims=True)
+    is_eq = (profits[:, :, 0] >= best0 - tol) & (profits[:, :, 1] >= best1 - tol)
+    return [tuple(int(k) for k in idx) for idx in np.argwhere(is_eq)]
+
+
+def _constraints(profits, kind, scale=None):
     """Rows of A in A x <= eps, with x the flattened joint distribution.
 
     Each row is a deviation incentive in *scaled* units; also returns, for
     each row, which firm it belongs to (so per-firm eps can be applied).
     """
     m = profits.shape[0]
-    scale = profits.max()
+    scale = profits.max() if scale is None else scale
     U0, U1 = profits[:, :, 0] / scale, profits[:, :, 1] / scale
     rows, owner = [], []
     if kind == "cce":
@@ -59,7 +69,8 @@ def _constraints(profits, kind):
     return np.array(rows), np.array(owner)
 
 
-def extreme_equilibrium(profits, kind="cce", eps=0.0, maximize=True) -> EquilibriumBound:
+def extreme_equilibrium(profits, kind="cce", eps=0.0, maximize=True,
+                        scale=None) -> EquilibriumBound:
     """Joint-profit-maximizing (or minimizing) eps-CCE / eps-CE.
 
     ``eps`` may be a scalar or a pair (eps_0, eps_1). For a CE, eps bounds the
@@ -73,8 +84,8 @@ def extreme_equilibrium(profits, kind="cce", eps=0.0, maximize=True) -> Equilibr
         # eps-CE constraint is: for every mapping phi, sum_a gain(a, phi(a)) <= eps.
         # Linearize with auxiliary variables g_{i,a} >= gain(a, d) for all d,
         # sum_a g_{i,a} <= eps_i.
-        return _extreme_ce(profits, eps, maximize)
-    A, owner = _constraints(profits, kind)
+        return _extreme_ce(profits, eps, maximize, scale)
+    A, owner = _constraints(profits, kind, scale)
     c = -(profits[:, :, 0] + profits[:, :, 1]).ravel()
     if not maximize:
         c = -c
@@ -85,9 +96,9 @@ def extreme_equilibrium(profits, kind="cce", eps=0.0, maximize=True) -> Equilibr
     return _bound(profits, res.x[: m * m])
 
 
-def _extreme_ce(profits, eps, maximize):
+def _extreme_ce(profits, eps, maximize, scale=None):
     m = profits.shape[0]
-    scale = profits.max()
+    scale = profits.max() if scale is None else scale
     U = [profits[:, :, 0] / scale, profits[:, :, 1].T / scale]  # U[i][own, rival]
     n_x = m * m
     n_g = 2 * m
@@ -131,12 +142,12 @@ def _bound(profits, x):
     return EquilibriumBound(joint_profit=float(pi.sum()), profits=pi, distribution=dist)
 
 
-def max_gain_frontier(profits, pi_nash, pi_monopoly, eps_values, kind="cce"):
+def max_gain_frontier(profits, pi_nash, pi_monopoly, eps_values, kind="cce", scale=None):
     """Largest average profit gain attainable in any eps-CCE (or eps-CE), per eps."""
     from src.metrics import profit_gain
 
     out = []
     for e in eps_values:
-        b = extreme_equilibrium(profits, kind=kind, eps=e, maximize=True)
+        b = extreme_equilibrium(profits, kind=kind, eps=e, maximize=True, scale=scale)
         out.append(float(profit_gain(b.profits, pi_nash, pi_monopoly).mean()))
     return np.array(out)

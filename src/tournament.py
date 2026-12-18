@@ -14,8 +14,11 @@ import nashpy
 import numpy as np
 
 from src.agents import exp3, ftpl, hedge, swap_regret
-from src.agents.match import EXP3, FTPL, HEDGE, NAMES, QLEARNING, STATIC, SWAP, run_matches
+from src.agents.match import (
+    EXP3, FTPL, HEDGE, NAMES, QLEARNING, STATIC, SWAP, deterministic_tables, play_many,
+)
 from src.env.bertrand import LogitBertrand, continuous_benchmarks
+from src.env.market_making import MarketMaking
 from src.metrics import profit_gain
 from src.simulate import BASELINE
 
@@ -27,7 +30,7 @@ def default_params(code: int, T: int, m: int, eta_mult: float = 1.0) -> np.ndarr
     Calvano baseline parameters for Q-learning."""
     p = np.zeros(4)
     if code == QLEARNING:
-        p[:3] = BASELINE["alpha"], BASELINE["beta"], BASELINE["delta"]
+        p[:4] = BASELINE["alpha"], BASELINE["beta"], BASELINE["delta"], BASELINE["conv_periods"]
     elif code == HEDGE:
         p[0] = eta_mult * hedge.default_eta(T, m)
     elif code == EXP3:
@@ -58,17 +61,35 @@ class MatchResults:
     price_blocks: np.ndarray    # (n, n_blocks, 2) average price over time
     T: int
     window: int
+    joint_window: np.ndarray | None = None   # (n, m, m) joint action frequencies
+    conv_time: np.ndarray | None = None      # (n, 2) Q-learner convergence period, -1 if none
     extra: dict = field(default_factory=dict)
 
 
-def run_batch(env: LogitBertrand, types, params, T: int, window: int, seed: int = 0,
-              static_dist=None, n_blocks: int = 100, m: int = BASELINE["m"],
-              xi: float = BASELINE["xi"]) -> MatchResults:
+def stage_game(env, m: int = BASELINE["m"], xi: float = BASELINE["xi"],
+               tick: float | None = None):
+    """Action grid, kernel tables (profits, outcomes, cdf, lo, span) and a
+    profit -> profit-gain map for either environment."""
+    if isinstance(env, MarketMaking):
+        if tick is None:
+            raise ValueError("market making needs a tick size")
+        grid = env.spread_grid(tick)
+        return grid, env.kernel_tables(grid), env.gain
+    grid = env.price_grid(m=m, xi=xi)
+    profits = env.grid_profits(grid)
+    cb = continuous_benchmarks(env)
+    return (grid, (profits, *deterministic_tables(profits)),
+            lambda pi: profit_gain(pi, cb.pi_nash, cb.pi_monopoly))
+
+
+def run_batch(env: LogitBertrand | MarketMaking, types, params, T: int, window: int,
+              seed: int = 0, static_dist=None, n_blocks: int = 100, m: int = BASELINE["m"],
+              xi: float = BASELINE["xi"], tick: float | None = None) -> MatchResults:
     types = np.asarray(types, dtype=np.int64)
     params = np.asarray(params, dtype=float)
     n = types.shape[0]
-    grid = env.price_grid(m=m, xi=xi)
-    profits = env.grid_profits(grid)
+    grid, (profits, outcomes, cdf, lo, span), gain = stage_game(env, m, xi, tick)
+    m = grid.size
     if static_dist is None:
         static_dist = np.full((n, 2, m), 1.0 / m)
     seeds = np.random.default_rng(seed).integers(0, 2**31 - 1, size=n)
@@ -79,19 +100,18 @@ def run_batch(env: LogitBertrand, types, params, T: int, window: int, seed: int 
     # do not depend on the shuffle.
     perm = np.random.default_rng(12345).permutation(n)
     inv = np.argsort(perm)
-    out = run_matches(profits, types[perm], params[perm], static_dist[perm], T, window,
-                      n_blocks, seeds[perm])
-    pf, pw, idx_w, freq, ext, swp, ext_w, swp_w, blocks = (x[inv] for x in out)
-    cb = continuous_benchmarks(env)
+    out = play_many(profits, outcomes, cdf, lo, span, types[perm], params[perm],
+                    static_dist[perm], T, window, n_blocks, seeds[perm])
+    pf, pw, idx_w, freq, ext, swp, ext_w, swp_w, blocks, joint, conv = (x[inv] for x in out)
     price_w = np.einsum("nkm,m->nk", freq, grid)
     # Block averages are in grid-index units; convert by linear interpolation.
     price_blocks = np.interp(blocks, np.arange(m), grid)
     return MatchResults(types=types, params=params,
-                        gain_full=profit_gain(pf, cb.pi_nash, cb.pi_monopoly),
-                        gain_window=profit_gain(pw, cb.pi_nash, cb.pi_monopoly),
+                        gain_full=gain(pf), gain_window=gain(pw),
                         price_window=price_w, freq_window=freq, ext_full=ext, swap_full=swp,
                         ext_window=ext_w, swap_window=swp_w, price_blocks=price_blocks,
-                        T=T, window=window)
+                        T=T, window=window, joint_window=joint, conv_time=conv,
+                        extra={"profit_full": pf, "profit_window": pw})
 
 
 @dataclass

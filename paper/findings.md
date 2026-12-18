@@ -191,7 +191,7 @@ Three properties of the discretized baseline game pin down the answer.
 
 Two learners with vanishing regret must end up near competitive prices on average. A Q-learning pair with Δ ≈ 0.85 must have per-period regret of roughly 7% of maximum profit for at least one firm. These are statements about time averages over the whole horizon. They constrain the last-iterate behavior only insofar as the final window is itself low-regret.
 
-This sharpens the project's original question. The literature contrasts external and swap regret (Hartline et al., 2024): with vanishing swap regret, prices converge to competitive levels; with external regret alone, they need not. In logit Bertrand competition on this grid, the two coincide. The relevant distinction is between learners with **vanishing** regret and learners whose regret stays bounded away from zero, like Q-learning.
+This sharpens the project's original question. Hartline, Long and Zhang (2024) propose auditing sellers' calibrated (swap) regret, and Hartline, Wang and Zhang (2025) argue that external regret alone is too weak a standard. In logit Bertrand competition on this grid, the two coincide. (They do not in the market-making game of Section 6.) The relevant distinction is between learners with **vanishing** regret and learners whose regret stays bounded away from zero, like Q-learning.
 
 ### 4.2 Algorithms
 
@@ -360,7 +360,13 @@ Raw learned strategies are saved to `results/*.npz`, and headline numbers to `re
 
 ## References
 
-- Calvano, E., Calzolari, G., Denicolò, V., & Pastorello, S. (2020). Artificial intelligence, algorithmic pricing, and collusion. *American Economic Review*, 110(10), 3267–3297.
-- Conitzer, V., & Sandholm, T. (2006). Computing the optimal strategy to commit to. *Proceedings of the 7th ACM Conference on Electronic Commerce*, 82–90.
-- Blum, A., & Mansour, Y. (2007). From external to internal regret. *Journal of Machine Learning Research*, 8, 1307–1324.
 - Arunachaleswaran, E. R., Collina, N., Kannan, S., Roth, A., & Ziani, J. (2025). Algorithmic collusion without threats. *ITCS 2025*.
+- Blum, A., & Mansour, Y. (2007). From external to internal regret. *Journal of Machine Learning Research*, 8, 1307–1324.
+- Calvano, E., Calzolari, G., Denicolò, V., & Pastorello, S. (2020). Artificial intelligence, algorithmic pricing, and collusion. *American Economic Review*, 110(10), 3267–3297.
+- Cartea, Á., Chang, P., & Penalva, J. Algorithmic collusion in electronic markets: The impact of tick size. Working paper.
+- Christie, W. G., & Schultz, P. H. (1994). Why do NASDAQ market makers avoid odd-eighth quotes? *Journal of Finance*, 49(5), 1813–1840.
+- Conitzer, V., & Sandholm, T. (2006). Computing the optimal strategy to commit to. *Proceedings of the 7th ACM Conference on Electronic Commerce*, 82–90.
+- Feldman, M., Lucier, B., & Nisan, N. (2016). Correlated and coarse equilibria of single-item auctions. *Web and Internet Economics (WINE 2016)*, Lecture Notes in Computer Science 10123, 131–144.
+- Glosten, L. R., & Milgrom, P. R. (1985). Bid, ask and transaction prices in a specialist market with heterogeneously informed traders. *Journal of Financial Economics*, 14(1), 71–100.
+- Hartline, J. D., Long, S., & Zhang, C. (2024). Regulation of algorithmic collusion. *Proceedings of the Symposium on Computer Science and Law (CSLAW '24)*, 98–108. arXiv:2401.15794.
+- Hartline, J. D., Wang, C., & Zhang, C. (2025). Regulation of algorithmic collusion, refined: Testing pessimistic calibrated regret. *CSLAW '25*. arXiv:2501.09740.

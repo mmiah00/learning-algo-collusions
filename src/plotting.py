@@ -14,8 +14,10 @@ TEXT_2 = "#666666"
 GRIDLINE = "#e4e4e4"
 REFERENCE = "#9c9c9c"
 
-# Categorical slots in fixed order: 1 blue, 2 orange, 3 aqua.
-SERIES = ["#257de0", "#f47230", "#00b894"]
+# Categorical slots in fixed order: 1 blue, 2 orange, 3 aqua, 4 yellow. The
+# first three validate all-pairs; the fourth only on the adjacent pairlist, so
+# use it for lines/bars with direct labels, not scatter or small multiples.
+SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]
 
 # Sequential (one hue, light -> dark) and diverging (blue <-> gray <-> red).
 SEQUENTIAL = LinearSegmentedColormap.from_list(
@@ -54,4 +56,4 @@ def save(fig, path, root=None):
     fig.savefig(path, dpi=160, facecolor=SURFACE)
     plt.close(fig)
     if root is not None:
-        print(f"Saved {path.relative_to(root)}")
+        print(f"Saved {path.relative_to(root) if path.is_relative_to(root) else path}")

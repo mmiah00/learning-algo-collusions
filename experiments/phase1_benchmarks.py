@@ -11,12 +11,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+from matplotlib.colors import TwoSlopeNorm
 from matplotlib.lines import Line2D
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,17 +26,11 @@ from src.env.bertrand import (  # noqa: E402
     grid_nash_equilibria,
 )
 from src.metrics import profit_gain  # noqa: E402
-
-# Palette (light surface): categorical slots 1-2, text inks, diverging blue<->gray<->red.
-SURFACE = "#ffffff"
-TEXT = "#191919"
-TEXT_2 = "#666666"
-GRIDLINE = "#e4e4e4"
-FIRM_1 = "#257de0"
-FIRM_2 = "#f47230"
-DIVERGING = LinearSegmentedColormap.from_list(
-    "blue_gray_red", ["#0f4a96", "#519ced", "#efefef", "#f08a8a", "#c42f30"]
+from src.plotting import (  # noqa: E402
+    DIVERGING, GRIDLINE, SERIES, SURFACE, TEXT, TEXT_2, caption, new_figure, save, style_axes,
 )
+
+FIRM_1, FIRM_2 = SERIES[0], SERIES[1]
 
 
 def print_benchmarks(env, grid):
@@ -86,27 +76,14 @@ def print_grid_size_sensitivity(env, xi=0.1):
         print(f"| {m:>3} | {len(eqs):>12} | {prices} |")
 
 
-def style_axes(ax):
-    ax.set_facecolor(SURFACE)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_color(TEXT_2)
-        ax.spines[side].set_linewidth(0.8)
-    ax.tick_params(colors=TEXT_2, labelcolor=TEXT_2, labelsize=9, width=0.8)
-    ax.xaxis.label.set_color(TEXT)
-    ax.yaxis.label.set_color(TEXT)
-    ax.title.set_color(TEXT)
-
-
 def plot(env, grid, out_path):
     cb = continuous_benchmarks(env)
     p_n, p_m = cb.p_nash[0], cb.p_monopoly[0]
     eqs = grid_nash_equilibria(env, grid)
     k_m = grid_monopoly(env, grid)
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5.4), facecolor=SURFACE,
-                                   gridspec_kw={"width_ratios": [1, 1.12]})
+    fig, (ax1, ax2) = new_figure(1, 2, figsize=(12, 5.4),
+                                 gridspec_kw={"width_ratios": [1, 1.12]})
 
     # --- Panel A: continuous best responses -------------------------------
     lo, hi = grid[0] - 0.03, grid[-1] + 0.03
@@ -186,14 +163,11 @@ def plot(env, grid, out_path):
     cbar.outline.set_visible(False)
     cbar.ax.tick_params(colors=TEXT_2, labelsize=8.5)
 
-    fig.text(0.01, 0.01,
-             "Calvano et al. (2020) baseline: logit demand, a_i = 2, c_i = 1, a_0 = 0, μ = 0.25; "
-             "grid m = 15, ξ = 0.1. Δ uses continuous benchmarks.",
-             fontsize=8, color=TEXT_2)
+    caption(fig,
+            "Calvano et al. (2020) baseline: logit demand, a_i = 2, c_i = 1, a_0 = 0, μ = 0.25; "
+            "grid m = 15, ξ = 0.1. Δ uses continuous benchmarks.")
     fig.tight_layout(rect=(0, 0.03, 1, 1))
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=160, facecolor=SURFACE)
-    print(f"\nSaved {out_path.relative_to(ROOT)}")
+    save(fig, out_path, ROOT)
 
 
 def main():

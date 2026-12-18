@@ -89,7 +89,7 @@ The continuous values match the paper. **The grid has two pure Nash equilibria**
 
 The literature since Calvano et al. has made regret guarantees the central question:
 
-- **Swap regret as a collusion test.** Chassang & Ortner (2023) and Hartline et al. (2024) suggest that observed swap regret could serve as a regulatory proxy for collusion. If both sellers in a duopoly have vanishing swap regret, the time-average price must converge to the competitive price.
+- **Swap regret as a collusion test.** Hartline, Long & Zhang (2024) propose auditing a seller's *calibrated* (swap) regret: a seller whose prices are close to best responses to the market conditions it faces can pass the audit, while one sustaining supra-competitive prices cannot. Hartline, Wang & Zhang (2025) refine this test and argue that external regret alone is too weak a standard. Chassang & Ortner (2023) review the wider regulatory process (detection, burden of proof, and "safe" screening tests), including AI-driven collusion.
 - **One-sided guarantees are not enough.** Arunachaleswaran, Collina, Kannan, Roth & Ziani (ITCS 2025) show that if a first mover deploys a no-regret algorithm and the second mover approximately optimizes against it, monopoly-like prices can arise with no threats at all. Deploying an algorithm is a form of commitment, which is Stackelberg logic.
 - **Learning market makers.** Cartea, Chang & Penalva find that learning market makers can coordinate to extract rents, and that tick size matters: a large tick obstructs competition, while a smaller tick lowers costs for liquidity takers and slows convergence.
 - **Informed AI traders.** Dou, Goldstein & Ji (NBER, 2025) find that reinforcement-learning speculators can sustain supra-competitive profits without agreement, communication, or intent.
@@ -100,9 +100,13 @@ The literature since Calvano et al. has made regret guarantees the central quest
 ## Research questions
 
 1. **Replication:** Do Q-learning agents reach supra-competitive prices, and do they show the reward-and-punishment patterns Calvano et al. report?
+   *Yes.* Δ = 0.85, with punishments after deviations, matching the paper. But the learned strategies are not exact equilibria: an informed rival could exploit them.
 2. **Regret type:** When two no-external-regret learners (Hedge, Exp3) compete, do prices stay high? When both minimize swap regret, do prices fall to competitive levels, as theory predicts?
+   *In logit Bertrand, both kinds price competitively.* Every CCE of that game is near-competitive, so external regret already suffices. In the market-making game the distinction matters (Phase 5).
 3. **Commitment:** Does a no-regret first mover facing an optimizing second mover produce high prices without threats, as Arunachaleswaran et al. predict?
+   *Yes,* in the reversed form we test: a firm that commits to a fixed price distribution against any no-regret learner gets supra-competitive prices for both firms, with no threats.
 4. **Market making:** Do learning market makers sustain wide spreads, and how does tick size change that?
+   *See Phase 5 below.*
 5. **Detection:** Can a regulator who observes only prices tell collusive pairs from competitive ones using measured swap regret?
 
 ---
@@ -153,11 +157,12 @@ Following Arunachaleswaran et al.:
 
 ### Market-making extension
 
-- Two market makers each choose a half-spread on a tick grid every period.
-- A liquidity taker arrives and trades with the better quote, with ties split at random.
-- A fraction of takers are informed, so trading with them loses money (adverse selection). Profit per trade is the spread earned minus expected adverse-selection losses.
-- Q-learning, Hedge, and swap-regret learners act as market makers. Tick size is varied to measure average spreads (in ticks), market-maker profits, and liquidity-taker costs, compared against Cartea, Chang & Penalva.
-- Check whether agents learn to avoid particular price points or quote wide on coarse grids, as in the Christie–Schultz episode.
+- Two dealers each quote a half-spread on a tick grid (1/2, 1/4, 1/8, 1/16) every period.
+- One liquidity taker arrives and trades with the better quote, with ties split at random.
+- With probability 0.3 the taker is informed and trades only when she profits, so the dealer loses (adverse selection). Otherwise she is uninformed and trades with a probability that falls with the spread.
+- Benchmarks: the zero-profit competitive half-spread (0.34) and the joint-profit-maximizing monopoly half-spread (2.0). Grid Nash equilibria and CCE/CE ranges are computed for every tick size.
+- Payoffs are random. Bandit learners (Q-learning, Exp3) learn from realized profits, and full-information learners (Hedge, swap-regret) from expected counterfactual profits.
+- Q-learning, Hedge, Exp3, and swap-regret dealers play themselves. We measure the best quoted spread (in price units and ticks), dealer profit gain, taker costs, regret, Q-learning convergence, and odd/even tick clustering (Christie–Schultz). Results are compared against Cartea, Chang & Penalva.
 
 ### Detecting collusion
 
@@ -176,7 +181,7 @@ learning-algo-collusions/
 ├── src/
 │   ├── env/
 │   │   ├── bertrand.py        # logit demand, Nash/monopoly benchmarks
-│   │   └── market_making.py   # spread competition with adverse selection  (Phase 5)
+│   │   └── market_making.py   # dealers quoting spreads, informed and uninformed takers
 │   ├── agents/
 │   │   ├── qlearning.py       # Numba-compiled Calvano Q-learning
 │   │   ├── hedge.py           # multiplicative weights (full information)
@@ -210,16 +215,17 @@ Requires Python 3.11+.
 ```bash
 python -m venv .venv && source .venv/bin/activate   # or: uv venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                       # 84 tests (~10 s)
+pytest                                       # 96 tests (~10 s)
 python experiments/phase1_benchmarks.py      # benchmark tables + figures/phase1_benchmarks.png
 python experiments/phase2_baseline.py        # 1,000-session replication (~30 s)
 python experiments/phase2_sensitivity.py     # α × β grid and δ sweep (~7 min on 16 cores)
 python experiments/phase3_tournament.py      # algorithm tournament (~15–30 min)
 python experiments/phase3_sensitivity.py     # learning-rate and horizon robustness (~15–30 min)
 python experiments/phase4_commitment.py      # commitment LPs, simulations, meta-game (~6 min)
+python experiments/phase5_market_making.py   # market making across tick sizes (~1 h)
 ```
 
-All experiments use fixed seeds and reproduce exactly. Each script accepts `--plot-only` to redraw figures from saved results (Phase 2 sensitivity, Phases 3–4).
+All experiments use fixed seeds and reproduce exactly. Every script that runs simulations accepts `--plot-only`, which redraws figures (and rewrites summaries) from saved results.
 
 ---
 
@@ -250,9 +256,10 @@ All experiments use fixed seeds and reproduce exactly. Each script accepts `--pl
 - Blum, A., & Mansour, Y. (2007). From external to internal regret. *Journal of Machine Learning Research*, 8.
 - Calvano, E., Calzolari, G., Denicolò, V., & Pastorello, S. (2020). Artificial intelligence, algorithmic pricing, and collusion. *American Economic Review*, 110(10), 3267–3297.
 - Cartea, Á., Chang, P., & Penalva, J. Algorithmic collusion in electronic markets: The impact of tick size. Working paper.
-- Chassang, S., & Ortner, J. (2023). *(full citation TODO)*
+- Chassang, S., & Ortner, J. (2023). Regulating collusion. *Annual Review of Economics*, 15, 177–204.
 - Christie, W. G., & Schultz, P. H. (1994). Why do NASDAQ market makers avoid odd-eighth quotes? *Journal of Finance*, 49(5), 1813–1840.
 - Conitzer, V., & Sandholm, T. (2006). Computing the optimal strategy to commit to. *Proceedings of the 7th ACM Conference on Electronic Commerce*, 82–90.
 - Dou, W. W., Goldstein, I., & Ji, Y. (2025). AI-powered trading, algorithmic collusion, and price efficiency. NBER Working Paper 34054.
 - Hansen, K. T., Misra, K., & Pai, M. M. (2021). Algorithmic collusion: Supra-competitive prices via independent algorithms. *Marketing Science*, 40(1), 1–12.
-- Hartline, J. D., et al. (2024). *(full citation TODO)*
+- Hartline, J. D., Long, S., & Zhang, C. (2024). Regulation of algorithmic collusion. *Proceedings of the Symposium on Computer Science and Law (CSLAW '24)*, 98–108. arXiv:2401.15794.
+- Hartline, J. D., Wang, C., & Zhang, C. (2025). Regulation of algorithmic collusion, refined: Testing pessimistic calibrated regret. *CSLAW '25*. arXiv:2501.09740.

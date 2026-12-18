@@ -10,6 +10,7 @@ responses), and writes
     figures/phase2_profit_gain.png
 
     python experiments/phase2_baseline.py [--sessions 1000] [--seed 2020]
+    python experiments/phase2_baseline.py --plot-only   # re-analyze the saved npz
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ from src.env.bertrand import LogitBertrand, continuous_benchmarks  # noqa: E402
 from src.plotting import (  # noqa: E402
     REFERENCE, SERIES, SURFACE, TEXT, TEXT_2, caption, new_figure, save, style_axes,
 )
-from src.simulate import BASELINE, analyze_sessions, run_qlearning  # noqa: E402
+from src.simulate import BASELINE, QLearningRun, analyze_sessions, run_qlearning  # noqa: E402
 
 PLOT_HORIZON = 25
 
@@ -177,13 +178,22 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--sessions", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=2020)
+    parser.add_argument("--plot-only", action="store_true",
+                        help="skip simulation; re-analyze results/phase2_baseline.npz")
     args = parser.parse_args()
 
     env = LogitBertrand.calvano_baseline()
-    t0 = time.time()
-    run = run_qlearning(env, args.sessions, seed=args.seed)
-    print(f"Simulated {run.n} sessions in {time.time() - t0:.1f}s")
-    run.save(ROOT / "results" / "phase2_baseline.npz")
+    npz = ROOT / "results" / "phase2_baseline.npz"
+    summary_path = ROOT / "results" / "phase2_baseline_summary.json"
+    if args.plot_only:
+        run = QLearningRun.load(npz)
+        if summary_path.exists():
+            args.seed = json.loads(summary_path.read_text()).get("seed", args.seed)
+    else:
+        t0 = time.time()
+        run = run_qlearning(env, args.sessions, seed=args.seed)
+        print(f"Simulated {run.n} sessions in {time.time() - t0:.1f}s")
+        run.save(npz)
 
     t0 = time.time()
     out = analyze_sessions(run, env, plot_horizon=PLOT_HORIZON)
@@ -191,8 +201,7 @@ def main():
 
     summary = summarize(run, out, env)
     summary["seed"] = args.seed
-    path = ROOT / "results" / "phase2_baseline_summary.json"
-    path.write_text(json.dumps(summary, indent=2))
+    summary_path.write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))
 
     plot_impulse_response(out, env, ROOT / "figures" / "phase2_impulse_response.png")
