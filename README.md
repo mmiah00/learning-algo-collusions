@@ -9,20 +9,44 @@ Calvano, Calzolari, Denicolò & Pastorello (AER, 2020) showed that the answer ca
 
 The deliverable is a reproducible simulation study on a question regulators care about, tied directly to the theory of correlated equilibria, no-regret learning, and Stackelberg commitment.
 
-> **Status:** in progress. Phase 1 (benchmarks) is done; results, figures, and code for later phases will be added as each is completed (see [Roadmap](#roadmap)).
+> **Status:** in progress. Phases 1 (benchmarks) and 2 (Calvano replication) are done. The full write-up of results so far is in [paper/findings.md](paper/findings.md). See the [Roadmap](#roadmap) for what's next.
 
 ---
 
 ## Headline results
 
-*Coming soon.* The README will lead with two figures:
+*The algorithm tournament heatmap (Phase 3) will join the impulse response at the top of this section.*
 
-- **Algorithm tournament heatmap:** average profit gain for every pairing of learning algorithms.
-- **Impulse response:** price paths after one agent is forced to deviate, showing whether learned strategies punish deviations.
+### Phase 2: Q-learning agents learn to collude, but their strategies are not equilibria
+
+![Impulse response to a forced one-period price cut](figures/phase2_impulse_response.png)
+
+Two independent Q-learning agents, with no communication, learn to charge prices well above the competitive level. When one is forced to undercut, the other punishes it the next period, and both then return gradually to the high price. Over 1,000 sessions at Calvano et al.'s baseline, the replication matches the paper closely:
+
+| | Calvano et al. (2020) | This replication |
+|---|---:|---:|
+| Average profit gain Δ (0 = competitive, 1 = monopoly) | 0.849 | **0.847** ± 0.007 |
+| Sessions converging to a constant price / 2-cycle / longer cycle | 64% / 24% / 12% | 60% / 28% / 12% |
+| Forced deviations that are unprofitable | > 95% | 96% |
+| Rival's price cut in the period after a deviation | ≈ 13% | ≈ 13% |
+| "Equilibrium" share (paper's one-shot deviation check) | 50.5% | 48.5% |
+| Δ across the α × β grid | 0.70 – 0.90 | 0.70 – 0.89 |
+| Δ at δ = 0.35 / grim-trigger δ threshold | 0.16 / ≈ 0.40 | 0.17 / 0.39 |
+
+**New finding: the learned strategies are not equilibria, and they can be exploited.** The paper tests equilibrium by asking whether a *one-period* deviation, followed by a return to the learned strategy, pays off. We solve each firm's exact best response to its rival's learned strategy, which is a 225-state Markov decision problem.
+
+- Only **0.2%** of sessions are Nash equilibria of the repeated game (at most 2% in any cell of the α × β grid).
+- A rival who knew the learned strategy could raise its discounted profit by **16%** on average (6–24% across the grid).
+- The profitable deviations take several periods and lead off the equilibrium path, to states the agents rarely explored.
+- Exploitability is highest exactly where collusion is learned: it is 1–4% for myopic agents (δ ≤ 0.4) and 16–19% for δ ≥ 0.7.
+
+So collusion between two Q-learners is robust to the one-shot price cuts it is usually tested against. It is not equilibrium behavior, which contradicts the paper's statement that there is "very little scope for exploiting the algorithms." We confirmed the profitable deviations by direct simulation, independently of the solver.
+
+<p align="center"><img src="figures/phase2_delta.png" width="49%" alt="Profit gain vs discount factor"> <img src="figures/phase2_profit_gain.png" width="49%" alt="Distribution of profit gains"></p>
+
+The α × β sensitivity heatmaps (profit gain, equilibrium share, exploitability) are in [figures/phase2_alpha_beta.png](figures/phase2_alpha_beta.png).
 
 ### Phase 1: stage-game benchmarks
-
-![Stage-game best responses and profit gain on the price grid](figures/phase1_benchmarks.png)
 
 Calvano et al. baseline (2 firms, a_i = 2, c_i = 1, a_0 = 0, μ = 0.25; 15-point grid, ξ = 0.1):
 
@@ -33,7 +57,7 @@ Calvano et al. baseline (2 firms, a_i = 2, c_i = 1, a_0 = 0, μ = 0.25; 15-point
 | Profit per firm, Nash | 0.2229 | 0.2202 |
 | Profit per firm, monopoly | 0.3375 | 0.3375 |
 
-The continuous values match the paper. **The grid has two pure Nash equilibria**, at 1.4665 and 1.5052, one on each side of the continuous Nash price. At the upper one, firms already earn a profit gain of Δ ≈ 0.12 without any collusion. Agents that settle there would look slightly collusive purely because of discretization, so later results report profit gains against both benchmarks. How many grid equilibria there are depends on the grid size m, and is not monotone in m (run the script below for the full table).
+The continuous values match the paper. **The grid has two pure Nash equilibria**, at 1.4665 and 1.5052, one on each side of the continuous Nash price. At the upper one, firms already earn a profit gain of Δ ≈ 0.12 without any collusion. Agents that settle there would look slightly collusive purely because of discretization, so later results report profit gains against both benchmarks. How many grid equilibria there are depends on the grid size m, and is not monotone in m. Figure: [figures/phase1_benchmarks.png](figures/phase1_benchmarks.png).
 
 ---
 
@@ -77,6 +101,7 @@ The literature since Calvano et al. has made regret guarantees the central quest
 - Standard Q-learning with learning rate α, discount factor δ, and decaying ε-greedy exploration.
 - Convergence follows the paper's rule: stop once each agent's greedy action has stayed unchanged for a long stretch.
 - Analyses: distribution of profit gains across many independent sessions; **impulse-response tests** (force a one-period price cut after convergence and trace the response); sensitivity to α, δ, and the exploration schedule.
+- **Equilibrium checks:** the paper's one-shot deviation test, plus an exact best-response test that solves each firm's optimal response to the rival's learned strategy by policy iteration. The exact test also measures exploitability: how much an informed rival could gain.
 
 ### No-regret learners and the algorithm tournament
 
@@ -118,33 +143,34 @@ Acting as a regulator who sees only price paths:
 
 ---
 
-## Repository structure (planned)
+## Repository structure
 
 ```
 learning-algo-collusions/
 ├── src/
 │   ├── env/
 │   │   ├── bertrand.py        # logit demand, Nash/monopoly benchmarks
-│   │   └── market_making.py   # spread competition with adverse selection
+│   │   └── market_making.py   # spread competition with adverse selection  (Phase 5)
 │   ├── agents/
-│   │   ├── qlearning.py
-│   │   ├── hedge.py
-│   │   ├── exp3.py
-│   │   ├── swap_regret.py     # Blum–Mansour wrapper
-│   │   └── static.py          # fixed distributions for commitment tests
-│   ├── simulate.py            # vectorized multi-session runner
-│   ├── metrics.py             # profit gain, regret, impulse responses
-│   ├── tournament.py          # cross-play matrix and meta-game Nash
-│   └── detection.py           # swap-regret classifier, ROC
+│   │   ├── qlearning.py       # Numba-compiled Calvano Q-learning
+│   │   ├── hedge.py           # (Phase 3)
+│   │   ├── exp3.py            # (Phase 3)
+│   │   ├── swap_regret.py     # Blum–Mansour wrapper  (Phase 3)
+│   │   └── static.py          # fixed distributions for commitment tests  (Phase 4)
+│   ├── simulate.py            # parallel multi-session runner + per-session analysis
+│   ├── metrics.py             # profit gain, limit cycles, impulse responses, best-response checks
+│   ├── plotting.py            # shared figure style
+│   ├── tournament.py          # cross-play matrix and meta-game Nash  (Phase 3)
+│   └── detection.py           # swap-regret classifier, ROC  (Phase 6)
 ├── experiments/               # scripts and configs for each experiment
 ├── figures/                   # generated figures
-├── notebooks/                 # reproducible analyses with fixed seeds
-├── tests/                     # benchmark prices, regret calculations
-├── paper/
+├── results/                   # raw learned strategies (.npz) and headline numbers (.json)
+├── tests/                     # benchmarks, Q-learning kernel vs. reference, metrics
+├── paper/                     # findings.md: full research-paper-style write-up
 └── README.md
 ```
 
-Calvano-style sessions can take millions of periods to converge, so the simulator is vectorized across sessions with NumPy and Numba.
+Calvano-style sessions take millions of periods to converge. The Q-learning kernel is compiled with Numba and parallelized across sessions, so 1,000 baseline sessions (about 1.9 billion periods) run in roughly 15 seconds on 16 cores. Not-yet-built modules are marked with their phase.
 
 ---
 
@@ -153,17 +179,22 @@ Calvano-style sessions can take millions of periods to converge, so the simulato
 Requires Python 3.11+.
 
 ```bash
+python -m venv .venv && source .venv/bin/activate   # or: uv venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                  # benchmark and metric tests
-python experiments/phase1_benchmarks.py # benchmark tables + figures/phase1_benchmarks.png
+pytest                                       # 49 tests: benchmarks, Q-learning kernel vs. reference, metrics
+python experiments/phase1_benchmarks.py      # benchmark tables + figures/phase1_benchmarks.png
+python experiments/phase2_baseline.py        # 1,000-session replication (~30 s)
+python experiments/phase2_sensitivity.py     # α × β grid and δ sweep (~7 min on 16 cores)
 ```
+
+All experiments use fixed seeds and reproduce exactly.
 
 ---
 
 ## Roadmap
 
 - [x] **Benchmarks:** logit demand, Bertrand–Nash and monopoly prices (continuous and on-grid), profit-gain metric
-- [ ] **Calvano replication:** Q-learning profit gains, impulse responses, sensitivity analysis
+- [x] **Calvano replication:** Q-learning profit gains, impulse responses, sensitivity analysis, exact equilibrium checks
 - [ ] **No-regret tournament:** Hedge, Exp3, swap-regret learners; cross-play matrix and meta-game equilibrium
 - [ ] **Commitment:** threat-free collusion experiment
 - [ ] **Market making:** spread and tick-size results

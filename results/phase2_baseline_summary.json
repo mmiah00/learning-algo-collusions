@@ -1,0 +1,81 @@
+{
+  "parameters": {
+    "alpha": 0.15,
+    "beta": 4e-06,
+    "delta": 0.95,
+    "m": 15,
+    "xi": 0.1,
+    "conv_periods": 100000,
+    "max_periods": 1000000000
+  },
+  "sessions": 1000,
+  "share_converged": 1.0,
+  "periods_to_convergence": {
+    "mean": 1854012.064,
+    "median": 1785801.5,
+    "min": 1168512,
+    "max": 3171531
+  },
+  "profit_gain": {
+    "mean": 0.8472458248160452,
+    "ci95_halfwidth": 0.006844103124671138,
+    "std": 0.11042323681140888,
+    "median": 0.867586594047405,
+    "p10": 0.690812464885452,
+    "p90": 0.9802709982859006
+  },
+  "profit_gain_vs_grid_benchmarks": {
+    "mean": 0.8510129794790551
+  },
+  "average_price": {
+    "mean": 1.7911043813629253,
+    "nash": 1.4729266600306097,
+    "monopoly": 1.924980919017762
+  },
+  "cycle_length_shares": {
+    "1": 0.597,
+    "2": 0.284,
+    "3": 0.079,
+    "4": 0.024,
+    "5": 0.008,
+    "6": 0.005,
+    "7": 0.002,
+    "8": 0.001
+  },
+  "equilibrium": {
+    "calvano_one_shot_check": {
+      "share_both_pass_on_path": 0.485,
+      "mean_q_loss_on_path": 0.001637777034918181,
+      "mean_q_loss_all_states": 0.017769975189112223
+    },
+    "exact_best_response": {
+      "share_nash_on_path": 0.002,
+      "share_subgame_perfect": 0.0,
+      "share_firms_best_responding_on_path": 0.063,
+      "mean_value_loss_on_path": 0.15978256992916112,
+      "median_value_loss_on_path": 0.15779616720048073,
+      "p90_value_loss_on_path": 0.28720125480621483
+    }
+  },
+  "deviation": {
+    "share_unprofitable": 0.961,
+    "share_rival_punishes_next_period": 0.894,
+    "mean_discounted_gain": -0.18135983834428643
+  },
+  "impulse_response_mean_prices": {
+    "pre_shock": [
+      1.7912626695455507,
+      1.7909460931803032
+    ],
+    "deviation_period": [
+      1.6103981591800443,
+      1.790946093180304
+    ],
+    "first_period_after": [
+      1.5782492596085032,
+      1.5599401856877966
+    ],
+    "periods_until_rival_within_1pct_of_pre_shock": 10
+  },
+  "seed": 2020
+}
