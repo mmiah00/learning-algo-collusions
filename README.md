@@ -1,2 +1,194 @@
-# learning-algo-collusions
-Do Learning Algorithms Collude?
+# Do Learning Algorithms Collude?
+
+When competing firms hand pricing to self-learning algorithms, can those algorithms learn to keep prices above competitive levels without communicating and without being programmed to collude?
+
+Calvano, Calzolari, Denicolò & Pastorello (AER, 2020) showed that the answer can be yes: Q-learning agents in a repeated Bertrand duopoly learn supra-competitive prices and sustain them with reward-and-punishment behavior. This project replicates that result and then asks two follow-up questions grounded in online learning and game theory:
+
+1. **Does the type of learning algorithm matter?** We replace Q-learning with no-regret learners (Hedge, Exp3, and a no-swap-regret learner) and test whether the kind of regret guarantee decides whether collusion emerges.
+2. **Does it carry over to financial markets?** We recast the game as two market makers competing on bid-ask spreads, with adverse selection and a discrete tick grid.
+
+The deliverable is a reproducible simulation study on a question regulators care about, tied directly to the theory of correlated equilibria, no-regret learning, and Stackelberg commitment.
+
+> **Status:** in progress. Phase 1 (benchmarks) is done; results, figures, and code for later phases will be added as each is completed (see [Roadmap](#roadmap)).
+
+---
+
+## Headline results
+
+*Coming soon.* The README will lead with two figures:
+
+- **Algorithm tournament heatmap:** average profit gain for every pairing of learning algorithms.
+- **Impulse response:** price paths after one agent is forced to deviate, showing whether learned strategies punish deviations.
+
+### Phase 1: stage-game benchmarks
+
+![Stage-game best responses and profit gain on the price grid](figures/phase1_benchmarks.png)
+
+Calvano et al. baseline (2 firms, a_i = 2, c_i = 1, a_0 = 0, μ = 0.25; 15-point grid, ξ = 0.1):
+
+| Benchmark | Continuous | On the grid |
+|---|---:|---:|
+| Bertrand–Nash price | 1.4729 | 1.4665 |
+| Monopoly price | 1.9250 | 1.9314 |
+| Profit per firm, Nash | 0.2229 | 0.2202 |
+| Profit per firm, monopoly | 0.3375 | 0.3375 |
+
+The continuous values match the paper. **The grid has two pure Nash equilibria**, at 1.4665 and 1.5052, one on each side of the continuous Nash price. At the upper one, firms already earn a profit gain of Δ ≈ 0.12 without any collusion. Agents that settle there would look slightly collusive purely because of discretization, so later results report profit gains against both benchmarks. How many grid equilibria there are depends on the grid size m, and is not monotone in m (run the script below for the full table).
+
+---
+
+## Background: why regret guarantees matter
+
+The literature since Calvano et al. has made regret guarantees the central question:
+
+- **Swap regret as a collusion test.** Chassang & Ortner (2023) and Hartline et al. (2024) suggest that observed swap regret could serve as a regulatory proxy for collusion. If both sellers in a duopoly have vanishing swap regret, the time-average price must converge to the competitive price.
+- **One-sided guarantees are not enough.** Arunachaleswaran, Collina, Kannan, Roth & Ziani (ITCS 2025) show that if a first mover deploys a no-regret algorithm and the second mover approximately optimizes against it, monopoly-like prices can arise with no threats at all. Deploying an algorithm is a form of commitment, which is Stackelberg logic.
+- **Learning market makers.** Cartea, Chang & Penalva find that learning market makers can coordinate to extract rents, and that tick size matters: a large tick obstructs competition, while a smaller tick lowers costs for liquidity takers and slows convergence.
+- **Informed AI traders.** Dou, Goldstein & Ji (NBER, 2025) find that reinforcement-learning speculators can sustain supra-competitive profits without agreement, communication, or intent.
+- **Historical precedent.** Christie & Schultz (1994) found that Nasdaq dealers avoided odd-eighth quotes, keeping spreads artificially wide. The market-making extension asks whether algorithms could reproduce that outcome on their own.
+
+---
+
+## Research questions
+
+1. **Replication:** Do Q-learning agents reach supra-competitive prices, and do they show the reward-and-punishment patterns Calvano et al. report?
+2. **Regret type:** When two no-external-regret learners (Hedge, Exp3) compete, do prices stay high? When both minimize swap regret, do prices fall to competitive levels, as theory predicts?
+3. **Commitment:** Does a no-regret first mover facing an optimizing second mover produce high prices without threats, as Arunachaleswaran et al. predict?
+4. **Market making:** Do learning market makers sustain wide spreads, and how does tick size change that?
+5. **Detection:** Can a regulator who observes only prices tell collusive pairs from competitive ones using measured swap regret?
+
+---
+
+## Methodology
+
+### Pricing environment and benchmarks
+
+- Two firms, logit demand, and a discrete price grid running from slightly below the Bertrand–Nash price to slightly above the monopoly price, following the Calvano et al. baseline.
+- Bertrand–Nash and monopoly (joint-profit-maximizing) prices are computed both in continuous price space and on the discrete grid, since discretization can create extra equilibria.
+- **Main outcome metric: profit gain**
+
+  $$\Delta = \frac{\pi - \pi^{\text{Nash}}}{\pi^{\text{monopoly}} - \pi^{\text{Nash}}}$$
+
+  where Δ = 0 is fully competitive and Δ = 1 is full collusion.
+
+### Q-learning replication
+
+- State is last period's price pair (one-period memory).
+- Standard Q-learning with learning rate α, discount factor δ, and decaying ε-greedy exploration.
+- Convergence follows the paper's rule: stop once each agent's greedy action has stayed unchanged for a long stretch.
+- Analyses: distribution of profit gains across many independent sessions; **impulse-response tests** (force a one-period price cut after convergence and trace the response); sensitivity to α, δ, and the exploration schedule.
+
+### No-regret learners and the algorithm tournament
+
+| Algorithm | Feedback | Guarantee |
+|---|---|---|
+| Hedge (randomized weighted majority) | Full information: counterfactual profit of every price | No external regret |
+| Exp3 | Bandit: own realized profit only | No external regret |
+| Blum–Mansour wrapper around Hedge | Full information | No swap regret |
+| FTPL *(optional)* | Full information | No external regret (stability-based) |
+
+Profits are rescaled to [0, 1] so the regret bounds apply. Hedge's full-information feedback assumes the firm knows the demand model; Exp3 does not. Each result states which assumption it relies on.
+
+Every algorithm plays every other (including itself). The resulting payoff matrix defines a **meta-game in which the strategies are algorithms**, solved for Nash equilibria via support enumeration / Lemke–Howson (`nashpy`). This answers the question a firm actually faces: which algorithm should it deploy, and does the equilibrium choice lead to high prices? External and swap regret are tracked for every agent in every pairing.
+
+### Commitment without threats
+
+Following Arunachaleswaran et al.:
+
+- The **first mover** commits to a no-swap-regret learner.
+- The **second mover** chooses the best *fixed* pricing distribution against it. A fixed distribution never reacts, so it cannot encode threats.
+- The best static response is found by search over distributions, mirroring the Stackelberg leader LP.
+- Outcome: are prices supra-competitive, and do *both* firms earn more than competitive profit?
+
+### Market-making extension
+
+- Two market makers each choose a half-spread on a tick grid every period.
+- A liquidity taker arrives and trades with the better quote, with ties split at random.
+- A fraction of takers are informed, so trading with them loses money (adverse selection). Profit per trade is the spread earned minus expected adverse-selection losses.
+- Q-learning, Hedge, and swap-regret learners act as market makers. Tick size is varied to measure average spreads (in ticks), market-maker profits, and liquidity-taker costs, compared against Cartea, Chang & Penalva.
+- Check whether agents learn to avoid particular price points or quote wide on coarse grids, as in the Christie–Schultz episode.
+
+### Detecting collusion
+
+Acting as a regulator who sees only price paths:
+
+- Compute each firm's empirical external and swap regret from observed prices and profits.
+- Label sessions collusive or competitive by profit gain, then measure how well swap regret separates them with ROC analysis.
+- Document failure cases, especially the commitment experiments, where one firm has low swap regret while prices stay high.
+
+---
+
+## Repository structure (planned)
+
+```
+learning-algo-collusions/
+├── src/
+│   ├── env/
+│   │   ├── bertrand.py        # logit demand, Nash/monopoly benchmarks
+│   │   └── market_making.py   # spread competition with adverse selection
+│   ├── agents/
+│   │   ├── qlearning.py
+│   │   ├── hedge.py
+│   │   ├── exp3.py
+│   │   ├── swap_regret.py     # Blum–Mansour wrapper
+│   │   └── static.py          # fixed distributions for commitment tests
+│   ├── simulate.py            # vectorized multi-session runner
+│   ├── metrics.py             # profit gain, regret, impulse responses
+│   ├── tournament.py          # cross-play matrix and meta-game Nash
+│   └── detection.py           # swap-regret classifier, ROC
+├── experiments/               # scripts and configs for each experiment
+├── figures/                   # generated figures
+├── notebooks/                 # reproducible analyses with fixed seeds
+├── tests/                     # benchmark prices, regret calculations
+├── paper/
+└── README.md
+```
+
+Calvano-style sessions can take millions of periods to converge, so the simulator is vectorized across sessions with NumPy and Numba.
+
+---
+
+## Getting started
+
+Requires Python 3.11+.
+
+```bash
+pip install -e ".[dev]"
+pytest                                  # benchmark and metric tests
+python experiments/phase1_benchmarks.py # benchmark tables + figures/phase1_benchmarks.png
+```
+
+---
+
+## Roadmap
+
+- [x] **Benchmarks:** logit demand, Bertrand–Nash and monopoly prices (continuous and on-grid), profit-gain metric
+- [ ] **Calvano replication:** Q-learning profit gains, impulse responses, sensitivity analysis
+- [ ] **No-regret tournament:** Hedge, Exp3, swap-regret learners; cross-play matrix and meta-game equilibrium
+- [ ] **Commitment:** threat-free collusion experiment
+- [ ] **Market making:** spread and tick-size results
+- [ ] **Detection:** swap-regret classifier with ROC analysis
+- [ ] **Write-up:** paper (8–12 pages) and reproducible notebooks
+
+---
+
+## Caveats
+
+- **Learning design drives results.** Exploration schedules and learning rates strongly affect outcomes, so sensitivity analyses are reported alongside headline numbers.
+- **Discretization** can create extra equilibria; grid-based and continuous benchmarks are reported side by side.
+- **"Collusion" has several mechanisms.** High prices can come from threats, commitment, or simply poor learning. Each experiment states which mechanism it shows.
+- **Simulations show what *can* happen, not what real firms do.** Findings are framed as mechanisms and policy implications.
+
+---
+
+## References
+
+- Arunachaleswaran, E. R., Collina, N., Kannan, S., Roth, A., & Ziani, J. (2025). Algorithmic collusion without threats. *ITCS 2025*.
+- Blum, A., & Mansour, Y. (2007). From external to internal regret. *Journal of Machine Learning Research*, 8.
+- Calvano, E., Calzolari, G., Denicolò, V., & Pastorello, S. (2020). Artificial intelligence, algorithmic pricing, and collusion. *American Economic Review*, 110(10), 3267–3297.
+- Cartea, Á., Chang, P., & Penalva, J. Algorithmic collusion in electronic markets: The impact of tick size. Working paper.
+- Chassang, S., & Ortner, J. (2023). *(full citation TODO)*
+- Christie, W. G., & Schultz, P. H. (1994). Why do NASDAQ market makers avoid odd-eighth quotes? *Journal of Finance*, 49(5), 1813–1840.
+- Dou, W. W., Goldstein, I., & Ji, Y. (2025). AI-powered trading, algorithmic collusion, and price efficiency. NBER Working Paper 34054.
+- Hansen, K. T., Misra, K., & Pai, M. M. (2021). Algorithmic collusion: Supra-competitive prices via independent algorithms. *Marketing Science*, 40(1), 1–12.
+- Hartline, J. D., et al. (2024). *(full citation TODO)*
