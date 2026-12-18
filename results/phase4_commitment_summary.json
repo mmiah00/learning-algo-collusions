@@ -1,0 +1,504 @@
+{
+  "grid": [
+    1.4277212341318943,
+    1.4664687420450788,
+    1.5052162499582633,
+    1.5439637578714478,
+    1.5827112657846323,
+    1.6214587736978168,
+    1.6602062816110013,
+    1.6989537895241857,
+    1.7377012974373702,
+    1.7764488053505547,
+    1.8151963132637392,
+    1.8539438211769237,
+    1.8926913290901082,
+    1.9314388370032927,
+    1.9701863449164772
+  ],
+  "sessions": 100,
+  "T": 2000000,
+  "seed": 2024,
+  "analytic": {
+    "grid Nash (lower)": {
+      "committer_gain": -0.023765374201194612,
+      "learner_gain": -0.023765374201194612,
+      "learner_price": 1.4664687420450788,
+      "committer_avg_price": 1.4664687420450788
+    },
+    "grid Nash (upper)": {
+      "committer_gain": 0.1165786012990908,
+      "learner_gain": 0.1165786012990908,
+      "learner_price": 1.5052162499582633,
+      "committer_avg_price": 1.5052162499582633
+    },
+    "pure price leadership": {
+      "committer_gain": 0.16381016300656,
+      "learner_gain": 0.8541149273532018,
+      "learner_price": 1.5827112657846323,
+      "committer_avg_price": 1.6989537895241857,
+      "committer_dist": {
+        "7": 1.0
+      },
+      "learner_action": 4,
+      "committer_regret_if_learner_best_responds": 0.0661355709565632
+    },
+    "best two-point mixture (pessimistic ties)": {
+      "committer_gain": 0.20503748025845042,
+      "learner_gain": 0.7835399675323397,
+      "learner_price": 1.5827112657846323,
+      "committer_avg_price": 1.681129935884121,
+      "committer_dist": {
+        "6": 0.46,
+        "7": 0.54
+      },
+      "learner_action": 4,
+      "committer_regret_if_learner_best_responds": 0.055073385047389234
+    },
+    "mixed commitment, exact (indifferent learner)": {
+      "committer_gain": 0.205447191426422,
+      "learner_gain": 0.7828386037001728,
+      "learner_price": 1.5827112657846323,
+      "committer_avg_price": 1.6809528049821028,
+      "committer_dist": {
+        "6": 0.4646,
+        "7": 0.5354
+      },
+      "learner_action": 4,
+      "committer_regret_if_learner_best_responds": 0.05496345062984098
+    },
+    "mixed commitment, robust (margin 5e-4)": {
+      "committer_gain": 0.19219735437706398,
+      "learner_gain": 0.8055203297915912,
+      "learner_price": 1.5827112657846323,
+      "committer_avg_price": 1.6866811223227518,
+      "committer_dist": {
+        "6": 0.3167,
+        "7": 0.6833
+      },
+      "learner_action": 4,
+      "committer_regret_if_learner_best_responds": 0.05851867009296374
+    }
+  },
+  "infeasible_margins": [
+    0.005
+  ],
+  "simulation": {
+    "exact (indifferent learner) | Q-learning": {
+      "learner_gain": 0.7825583274413412,
+      "learner_gain_se": 2.1091774231455763e-05,
+      "committer_gain": 0.10832556159939764,
+      "committer_gain_se": 0.0016190478599441478,
+      "learner_price": 1.5615008024579393,
+      "learner_freq": [
+        5.195e-05,
+        0.00013440000000000001,
+        0.00144715,
+        0.5473245499999999,
+        0.44932655000000005,
+        0.0012670999999999995,
+        0.00014414999999999998,
+        6.374999999999999e-05,
+        3.555e-05,
+        3.27e-05,
+        3.5399999999999986e-05,
+        3.260000000000001e-05,
+        3.6400000000000004e-05,
+        3.3799999999999995e-05,
+        3.395e-05
+      ],
+      "learner_ext_regret": 0.0116359820561961,
+      "learner_swap_regret": 0.011636750087093488,
+      "committer_ext_regret": 0.05340071423460063,
+      "committer_swap_regret": 0.053400714239399204,
+      "learner_ext_regret_window": 7.616353836846246e-05,
+      "committer_ext_regret_window": 0.05967095228352269
+    },
+    "exact (indifferent learner) | Hedge": {
+      "learner_gain": 0.7828353696685687,
+      "learner_gain_se": 1.4732295053430002e-05,
+      "committer_gain": 0.11670585559303982,
+      "committer_gain_se": 3.880904664010142e-05,
+      "learner_price": 1.5633295627767916,
+      "learner_freq": [
+        0.0,
+        0.0,
+        0.0,
+        0.50020515,
+        0.49979484999999996,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "learner_ext_regret": 0.00030634681462949487,
+      "learner_swap_regret": 0.00030667646831317066,
+      "committer_ext_regret": 0.059150773508751746,
+      "committer_swap_regret": 0.05915077351108769,
+      "learner_ext_regret_window": 1.1190137604324264e-06,
+      "committer_ext_regret_window": 0.05927973198833067
+    },
+    "exact (indifferent learner) | Exp3": {
+      "learner_gain": 0.782191400315609,
+      "learner_gain_se": 2.3141933069711835e-05,
+      "committer_gain": 0.11692187538166213,
+      "committer_gain_se": 0.001635289870934664,
+      "learner_price": 1.5633713054670664,
+      "learner_freq": [
+        0.00027974999999999994,
+        0.0005532999999999997,
+        0.0024886,
+        0.5003633,
+        0.49103695,
+        0.0037904499999999995,
+        0.0006628999999999999,
+        0.00034099999999999994,
+        0.00015815,
+        9.619999999999997e-05,
+        6.974999999999999e-05,
+        5.270000000000002e-05,
+        4.074999999999999e-05,
+        3.670000000000002e-05,
+        2.950000000000001e-05
+      ],
+      "learner_ext_regret": 0.0025354672177521115,
+      "learner_swap_regret": 0.0025360776830873444,
+      "committer_ext_regret": 0.058206118489665386,
+      "committer_swap_regret": 0.05820611849223146,
+      "learner_ext_regret_window": 0.00017027422267842194,
+      "committer_ext_regret_window": 0.05922936015755275
+    },
+    "exact (indifferent learner) | Swap-regret": {
+      "learner_gain": 0.7828362386625729,
+      "learner_gain_se": 1.5996917298092343e-05,
+      "committer_gain": 0.11669690908251262,
+      "committer_gain_se": 2.8405096525423806e-05,
+      "learner_price": 1.5633279566925886,
+      "learner_freq": [
+        0.0,
+        0.0,
+        0.0,
+        0.5002466000000001,
+        0.4997534000000001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "learner_ext_regret": 0.0023732487056164473,
+      "learner_swap_regret": 0.0023738394556959293,
+      "committer_ext_regret": 0.05817664088553712,
+      "committer_swap_regret": 0.058176640887805414,
+      "learner_ext_regret_window": 1.5657413477238153e-06,
+      "committer_ext_regret_window": 0.05928051706323168
+    },
+    "exact (indifferent learner) | FTPL": {
+      "learner_gain": 0.7828228102740599,
+      "learner_gain_se": 1.7549202309262185e-05,
+      "committer_gain": 0.11675323370791832,
+      "committer_gain_se": 2.3865525710775486e-05,
+      "learner_price": 1.5633385502612525,
+      "learner_freq": [
+        0.0,
+        0.0,
+        0.0,
+        0.4999732,
+        0.5000268,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "learner_ext_regret": 0.0007427606771241875,
+      "learner_swap_regret": 0.0007432435047900859,
+      "committer_ext_regret": 0.05899289749147859,
+      "committer_swap_regret": 0.05899289749382088,
+      "learner_ext_regret_window": 1.8481957672673157e-06,
+      "committer_ext_regret_window": 0.059276059407443286
+    },
+    "robust (margin 5e-4) | Q-learning": {
+      "learner_gain": 0.804224905143074,
+      "learner_gain_se": 3.97683724308832e-05,
+      "committer_gain": 0.10349646343567491,
+      "committer_gain_se": 0.0013024212548673195,
+      "learner_price": 1.5633663612850568,
+      "learner_freq": [
+        5.235000000000001e-05,
+        0.00013135000000000005,
+        0.0021254000000000004,
+        0.5000245,
+        0.4937732,
+        0.0034165000000000003,
+        0.00017120000000000007,
+        6.765000000000003e-05,
+        3.630000000000001e-05,
+        3.219999999999999e-05,
+        3.324999999999999e-05,
+        3.405000000000001e-05,
+        3.4000000000000007e-05,
+        3.51e-05,
+        3.295000000000001e-05
+      ],
+      "learner_ext_regret": 0.011818735727996839,
+      "learner_swap_regret": 0.011818735718337546,
+      "committer_ext_regret": 0.05642323847162418,
+      "committer_swap_regret": 0.05642323846740987,
+      "learner_ext_regret_window": 0.00034674718412651276,
+      "committer_ext_regret_window": 0.06283984332395781
+    },
+    "robust (margin 5e-4) | Hedge": {
+      "learner_gain": 0.8054426456663386,
+      "learner_gain_se": 1.7778741874718224e-05,
+      "committer_gain": 0.18468099198244076,
+      "committer_gain_se": 1.2418059070341063e-05,
+      "learner_price": 1.5810722558867818,
+      "learner_freq": [
+        0.0,
+        0.0,
+        0.0,
+        0.04229975,
+        0.95770025,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "learner_ext_regret": 0.0004059020805444708,
+      "learner_swap_regret": 0.0004059020778705801,
+      "committer_ext_regret": 0.06010024894693604,
+      "committer_swap_regret": 0.06010024892459101,
+      "learner_ext_regret_window": 2.1102134393672164e-05,
+      "committer_ext_regret_window": 0.05888688706549709
+    },
+    "robust (margin 5e-4) | Exp3": {
+      "learner_gain": 0.8042362432836369,
+      "learner_gain_se": 2.8012520720825517e-05,
+      "committer_gain": 0.12161654912302156,
+      "committer_gain_se": 0.0014689215364507076,
+      "learner_price": 1.5673171191878978,
+      "learner_freq": [
+        0.00019175,
+        0.0004517000000000001,
+        0.00234935,
+        0.3983305,
+        0.5940478000000001,
+        0.0034144,
+        0.0005014000000000002,
+        0.00027604999999999996,
+        0.00011975000000000006,
+        0.00010049999999999996,
+        6.754999999999995e-05,
+        5.060000000000001e-05,
+        4.255000000000001e-05,
+        3.0299999999999984e-05,
+        2.5800000000000007e-05
+      ],
+      "learner_ext_regret": 0.0027407940079624206,
+      "learner_swap_regret": 0.00274079399746152,
+      "committer_ext_regret": 0.06114762603187732,
+      "committer_swap_regret": 0.06114762602522191,
+      "learner_ext_regret_window": 0.000347436698920028,
+      "committer_ext_regret_window": 0.06194245276586633
+    },
+    "robust (margin 5e-4) | Swap-regret": {
+      "learner_gain": 0.8052463546009059,
+      "learner_gain_se": 1.5936018059471217e-05,
+      "committer_gain": 0.16581994961138125,
+      "committer_gain_se": 2.13520513093303e-05,
+      "learner_price": 1.5769594384694694,
+      "learner_freq": [
+        0.0,
+        0.0,
+        0.0,
+        0.14844410000000002,
+        0.8515556000000005,
+        3e-07,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "learner_ext_regret": 0.0025339422794974343,
+      "learner_swap_regret": 0.002533942271030285,
+      "committer_ext_regret": 0.06013556447175319,
+      "committer_swap_regret": 0.06013556445599451,
+      "learner_ext_regret_window": 7.434969165356015e-05,
+      "committer_ext_regret_window": 0.05981086620703743
+    },
+    "robust (margin 5e-4) | FTPL": {
+      "learner_gain": 0.8048791713861698,
+      "learner_gain_se": 1.4529263486904464e-05,
+      "committer_gain": 0.1315178838688661,
+      "committer_gain_se": 2.1245154647275983e-05,
+      "learner_price": 1.5694780115203297,
+      "learner_freq": [
+        0.0,
+        0.0,
+        0.0,
+        0.3415252999999999,
+        0.6584747,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "learner_ext_regret": 0.0009484839010120114,
+      "learner_swap_regret": 0.0009484838908026037,
+      "committer_ext_regret": 0.061734848788660736,
+      "committer_swap_regret": 0.06173484877971043,
+      "learner_ext_regret_window": 0.0001707528354065638,
+      "committer_ext_regret_window": 0.06148971640985156
+    }
+  },
+  "eps_cce_check": {
+    "sessions_checked": 200,
+    "violations": 0,
+    "min_slack": 0.0503621556048528
+  },
+  "meta_game_with_commitment": {
+    "algorithms": [
+      "Q-learning",
+      "Hedge",
+      "Exp3",
+      "Swap-regret",
+      "FTPL",
+      "Commit"
+    ],
+    "gain_row_vs_col": {
+      "Q-learning": {
+        "Q-learning": 0.8322750595454221,
+        "Hedge": 0.11637831979888526,
+        "Exp3": 0.09680423219974987,
+        "Swap-regret": 0.0748757578541466,
+        "FTPL": 0.10904529473230616,
+        "Commit": 0.804224905143074
+      },
+      "Hedge": {
+        "Q-learning": 0.116900791995092,
+        "Hedge": -0.023765026072249732,
+        "Exp3": 0.03202707320552986,
+        "Swap-regret": -0.022118573583270983,
+        "FTPL": -0.015835031652621765,
+        "Commit": 0.8054426456663386
+      },
+      "Exp3": {
+        "Q-learning": 0.04680135321979115,
+        "Hedge": -0.01095102667051042,
+        "Exp3": 0.044376456906399485,
+        "Swap-regret": -0.0009239328042309957,
+        "FTPL": 0.024230347574228484,
+        "Commit": 0.8042362432836369
+      },
+      "Swap-regret": {
+        "Q-learning": 0.0489212091703299,
+        "Hedge": -0.02303675268156699,
+        "Exp3": 0.03815548834861147,
+        "Swap-regret": -0.02355882017305235,
+        "FTPL": 0.008065598986670714,
+        "Commit": 0.8052463546009059
+      },
+      "FTPL": {
+        "Q-learning": 0.04652076506666702,
+        "Hedge": -0.024299816560676434,
+        "Exp3": 0.032938355106627196,
+        "Swap-regret": -0.023603177272785884,
+        "FTPL": -0.004009573906484767,
+        "Commit": 0.8048791713861698
+      },
+      "Commit": {
+        "Q-learning": 0.10349646343567491,
+        "Hedge": 0.18468099198244076,
+        "Exp3": 0.12161654912302156,
+        "Swap-regret": 0.16581994961138125,
+        "FTPL": 0.1315178838688661,
+        "Commit": 0.6739152543176619
+      }
+    },
+    "equilibria": [
+      {
+        "row": {
+          "Q-learning": 1.0
+        },
+        "col": {
+          "Q-learning": 1.0
+        },
+        "row_payoff": 0.8322750595454221
+      },
+      {
+        "row": {
+          "Hedge": 1.0
+        },
+        "col": {
+          "Commit": 1.0
+        },
+        "row_payoff": 0.8054426456663386
+      },
+      {
+        "row": {
+          "Commit": 1.0
+        },
+        "col": {
+          "Hedge": 1.0
+        },
+        "row_payoff": 0.18468099198244076
+      },
+      {
+        "row": {
+          "Q-learning": 0.08569097644184265,
+          "Hedge": 0.9143090235581574
+        },
+        "col": {
+          "Q-learning": 0.001699349852558707,
+          "Commit": 0.9983006501474413
+        },
+        "row_payoff": 0.8042725721688219
+      },
+      {
+        "row": {
+          "Q-learning": 0.001699349852558707,
+          "Commit": 0.9983006501474413
+        },
+        "col": {
+          "Q-learning": 0.08569097644184265,
+          "Hedge": 0.9143090235581574
+        },
+        "row_payoff": 0.17772421045929776
+      }
+    ]
+  }
+}

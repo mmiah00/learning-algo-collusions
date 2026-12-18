@@ -6,7 +6,7 @@
 
 ## Abstract
 
-*(To be finalized when all phases are complete.)* We replicate the central result of Calvano, Calzolari, Denicolò and Pastorello (2020): two independent Q-learning agents that set prices in a repeated logit-demand duopoly learn supra-competitive prices and sustain them with punishments. Over 1,000 sessions at the paper's baseline, the average profit gain is Δ = 0.847 (paper: 0.849). We also reproduce the paper's cycle frequencies, deviation statistics, impulse responses, sensitivity results, and equilibrium-check statistics. We show that the paper's equilibrium test is a one-shot deviation check: under an exact best-response test, only 0.2% of sessions are Nash equilibria of the repeated game, and an informed rival could raise its discounted profit by 16% on average. We then replace Q-learning with no-regret learners (Hedge, Exp3, a Blum–Mansour no-swap-regret learner, and FTPL). Linear programming shows that every coarse correlated equilibrium of the discretized game has a profit gain of at most 0.117, so vanishing regret of either kind rules out collusion on average. In a tournament of all algorithm pairings, no-regret learners price competitively against each other and against Q-learning (Δ ≤ 0.12), and no session violates the regret-implied bound. Q-learning pairs collude while carrying about 7% per-period regret. Yet in the meta-game where firms choose their algorithm, Q-learning is a dominant strategy, and the unique equilibrium is collusive (Δ = 0.83).
+*(To be finalized when all phases are complete.)* We replicate the central result of Calvano, Calzolari, Denicolò and Pastorello (2020): two independent Q-learning agents that set prices in a repeated logit-demand duopoly learn supra-competitive prices and sustain them with punishments. Over 1,000 sessions at the paper's baseline, the average profit gain is Δ = 0.847 (paper: 0.849). We also reproduce the paper's cycle frequencies, deviation statistics, impulse responses, sensitivity results, and equilibrium-check statistics. We show that the paper's equilibrium test is a one-shot deviation check: under an exact best-response test, only 0.2% of sessions are Nash equilibria of the repeated game, and an informed rival could raise its discounted profit by 16% on average. We then replace Q-learning with no-regret learners (Hedge, Exp3, a Blum–Mansour no-swap-regret learner, and FTPL). Linear programming shows that every coarse correlated equilibrium of the discretized game has a profit gain of at most 0.117, so vanishing regret of either kind rules out collusion on average. In a tournament of all algorithm pairings, no-regret learners price competitively against each other and against Q-learning (Δ ≤ 0.12), and no session violates the regret-implied bound. Q-learning pairs collude while carrying about 7% per-period regret. Yet in the meta-game where firms choose their algorithm, Q-learning is a dominant strategy, and the unique equilibrium is collusive (Δ = 0.83). Finally, a firm that commits to a fixed price distribution against a no-regret learner (the Stackelberg LP solution) produces supra-competitive prices without threats: the learner earns Δ ≈ 0.80 and the committer 0.10–0.19. The committer carries regret comparable to a colluding Q-learner, and the learner carries almost none. Adding commitment to the menu makes committing the best response to every no-regret rival, and all equilibria of the expanded meta-game remain supra-competitive.
 
 ## 1. Introduction
 
@@ -271,6 +271,80 @@ Q-learning pairs collude by tolerating large regret. Each Q-learner could have e
 
 ---
 
+## 5. Commitment Without Threats
+
+### 5.1 Setup
+
+Arunachaleswaran, Collina, Kannan, Roth and Ziani (2025) argue that deploying a learning algorithm is a form of commitment, and that supra-competitive prices can arise without any threats. In our version, firm 0 (the *learner*) deploys a learning algorithm. Firm 1 (the *committer*) plays a fixed mixed distribution D over grid prices, every period, regardless of history. A fixed distribution cannot reward or punish, so any high prices that result are not sustained by threats.
+
+Against a stationary rival, a learner with vanishing regret ends up best-responding to D. The committer's long-run problem is therefore a Stackelberg commitment problem: choose D to maximize its expected profit given that the learner best-responds. We solve it exactly with the multiple-LP method (Conitzer & Sandholm, 2006). For each candidate learner price b, one LP maximizes the committer's profit over D subject to b being a best response; the committer then takes the best b. A margin parameter requires b to beat every other price by a fixed amount (in profit scaled by the grid maximum), so that a learner strictly prefers it.
+
+### 5.2 Analytical benchmarks
+
+**Table 6. Commitment outcomes (learner best-responds; Δ against continuous benchmarks).**
+
+| Committer's strategy | Committer Δ | Learner Δ | Learner price | Committer avg. price | Committer's regret* |
+|---|---:|---:|---:|---:|---:|
+| Grid Nash (lower) | −0.024 | −0.024 | 1.466 | 1.466 | 0 |
+| Grid Nash (upper) | 0.117 | 0.117 | 1.505 | 1.505 | 0 |
+| Pure price leadership (1.699) | 0.164 | 0.854 | 1.583 | 1.699 | 0.066 |
+| Best two-point mixture (pessimistic ties) | 0.205 | 0.784 | 1.583 | 1.681 | 0.055 |
+| Optimal mixed commitment (LP, exact) | 0.205 | 0.783 | 1.583 | 1.681 | 0.055 |
+| Optimal mixed commitment (LP, margin 5×10⁻⁴) | 0.192 | 0.805 | 1.583 | 1.687 | 0.059 |
+
+\*Per-period external regret, in scaled profit, if the learner always plays its best response.
+
+The optimal commitment mixes two adjacent prices (1.660 and 1.699). It holds the learner's best response at 1.583, well above the Nash price, while the committer itself prices higher still. **Both firms beat every grid Nash equilibrium, and the learner gains much more than the committer** (Δ 0.78 vs. 0.21). This is the follower advantage of price leadership under strategic complements: the committer raises prices, and the learner free-rides by undercutting slightly. A simple two-point mixture found by grid search attains the LP optimum, consistent with the paper's claim that a committer who only approximately optimizes over simple strategies suffices.
+
+Two features of the logit game limit the result. First, the learner's payoff is very flat near its best response, so robust commitments are costly: margins of 0.005 or more are infeasible for any D, and a margin of 5×10⁻⁴ costs the committer 0.013 of profit gain. Second, the outcome is supra-competitive but not "monopoly-like." Averaged over the two firms, Δ is about 0.49 with the exact commitment, against 0.85 for Q-learning collusion. Average prices are 1.58 and 1.69 against a monopoly price of 1.92.
+
+### 5.3 Simulation
+
+The committer played the LP distribution against each learning algorithm (100 sessions each, T = 2,000,000, Δ over the final 10%).
+
+**Table 7. Realized outcomes (robust commitment, margin 5×10⁻⁴).**
+
+| Learner | Learner Δ | Committer Δ | Learner's avg. price | Learner's ext. regret | Committer's ext. regret |
+|---|---:|---:|---:|---:|---:|
+| Hedge | 0.805 | 0.185 | 1.581 | 0.0004 | 0.060 |
+| Swap-regret | 0.805 | 0.166 | 1.577 | 0.0025 | 0.060 |
+| FTPL | 0.805 | 0.132 | 1.569 | 0.0009 | 0.062 |
+| Exp3 | 0.804 | 0.122 | 1.567 | 0.0027 | 0.061 |
+| Q-learning | 0.804 | 0.103 | 1.563 | 0.0118 | 0.056 |
+| *LP prediction* | *0.805* | *0.192* | *1.583* | — | *0.059* |
+
+Every learner ends up near the predicted price and earns the predicted profit gain. The committer's realized gain depends on how sharply the learner resolves the small margin. Hedge plays the target price 96% of the time and delivers 0.185 (prediction 0.192). Exp3 and FTPL put about 35–40% of their weight on the next-lower price. Q-learning splits 50/50 between the two, because with a constant learning rate and a randomizing rival its Q-values stay too noisy to resolve a payoff difference of 5×10⁻⁴. Against the *exact* LP commitment, which leaves the learner indifferent, every learner splits between the two prices and the committer's gain falls to 0.11–0.12, no better than the upper grid Nash equilibrium. Commitment strategies must leave a margin for real learners. In all cases, both firms earn more than at either grid Nash equilibrium. No sampled session (out of 200) violates the ε-CCE bound implied by its regrets (minimum slack 0.05).
+
+*Figure: `figures/phase4_commitment.png`.*
+
+### 5.4 Regret signature
+
+The commitment outcome has an asymmetric regret profile. The learner has vanishing regret (0.04–0.3%, or 1.2% for Q-learning), and the committer carries about 6% per-period external regret, similar to a colluding Q-learner (6.6%). This is consistent with the theory: if *both* firms had vanishing swap regret, play would be near an exact CE, and every CE here has Δ ≤ 0.117. The committer's regret is the price of commitment: by hindsight's static standard it should have undercut (its best fixed response to the learner's 1.583 is 1.505), but undercutting would have moved the learner's price down. A regulator who tested only the firm running the learning algorithm would find no regret at all. Phase 6 asks whether a regulator who sees both firms' prices can tell these cases apart.
+
+### 5.5 The meta-game with a commitment option
+
+We added "Commit" (the robust LP distribution) to the Phase 3 menu of algorithms. Commit-vs-learner payoffs come from Table 7, and Commit vs. Commit is computed exactly (both firms independently draw from D; Δ = 0.674).
+
+| Row vs. column | Q-learning | Hedge | Exp3 | Swap-regret | FTPL | Commit |
+|---|---:|---:|---:|---:|---:|---:|
+| **Q-learning** | 0.832 | 0.116 | 0.097 | 0.075 | 0.109 | 0.804 |
+| **Hedge** | 0.117 | −0.024 | 0.032 | −0.022 | −0.016 | 0.805 |
+| **Commit** | 0.103 | 0.185 | 0.122 | 0.166 | 0.132 | 0.674 |
+
+(Exp3, Swap-regret, and FTPL rows are as in Table 5, with 0.804–0.805 against Commit.)
+
+Q-learning is no longer dominant. **Committing is the best response to every no-regret learner**: against Hedge, committing earns 0.185 versus −0.024 for learning. Against a committer, the best response is to learn, and any learner earns about 0.805. Against Q-learning, the best response is still Q-learning. The game now has two kinds of pure-strategy equilibria: both firms run Q-learning (Δ = 0.832 each), or one firm commits and the other runs a no-regret learner (0.185 for the committer, 0.805 for the learner). There are also mixed equilibria that combine them. Either way, every equilibrium is supra-competitive. Commitment gives firms a route to high prices that needs no punishment strategies, and it can arise exactly where regulators might expect safety: a rival running a well-behaved no-regret algorithm.
+
+### 5.6 Summary of Phase 4
+
+1. **Commitment produces supra-competitive prices without threats.** A fixed price distribution against any of five learning algorithms yields learner Δ ≈ 0.80 and committer Δ ≈ 0.10–0.19. Both firms beat Nash, and the realized outcomes match the Stackelberg LP.
+2. **The gains are lopsided toward the learner and smaller than Q-learning collusion.** The two-firm average Δ is about 0.45–0.50, versus 0.85 for Q-learning.
+3. **Exact commitments are fragile.** Learners split between near-tied prices unless the commitment leaves a margin, and the flat profit function limits how large that margin can be.
+4. **Regret reveals the committer, not the learner.** The committer carries regret similar to a colluding Q-learner; the learner has essentially none.
+5. **Adding commitment changes the algorithm-choice game.** Committing is the best response to no-regret rivals, so every equilibrium of the expanded meta-game remains collusive or supra-competitive.
+
+---
+
 ## Reproducibility
 
 ```bash
@@ -279,6 +353,7 @@ python experiments/phase2_baseline.py       # Sections 3.2-3.4 (seed 2020, 1,000
 python experiments/phase2_sensitivity.py    # Section 3.5 (seed 2021)
 python experiments/phase3_tournament.py     # Sections 4.3-4.5 (seed 2022; ~30 min)
 python experiments/phase3_sensitivity.py    # Section 4.6 (seed 2023)
+python experiments/phase4_commitment.py     # Section 5 (seed 2024; ~6 min)
 ```
 
 Raw learned strategies are saved to `results/*.npz`, and headline numbers to `results/*_summary.json`.
@@ -286,5 +361,6 @@ Raw learned strategies are saved to `results/*.npz`, and headline numbers to `re
 ## References
 
 - Calvano, E., Calzolari, G., Denicolò, V., & Pastorello, S. (2020). Artificial intelligence, algorithmic pricing, and collusion. *American Economic Review*, 110(10), 3267–3297.
+- Conitzer, V., & Sandholm, T. (2006). Computing the optimal strategy to commit to. *Proceedings of the 7th ACM Conference on Electronic Commerce*, 82–90.
 - Blum, A., & Mansour, Y. (2007). From external to internal regret. *Journal of Machine Learning Research*, 8, 1307–1324.
 - Arunachaleswaran, E. R., Collina, N., Kannan, S., Roth, A., & Ziani, J. (2025). Algorithmic collusion without threats. *ITCS 2025*.

@@ -9,7 +9,7 @@ Calvano, Calzolari, Denicolò & Pastorello (AER, 2020) showed that the answer ca
 
 The deliverable is a reproducible simulation study on a question regulators care about, tied directly to the theory of correlated equilibria, no-regret learning, and Stackelberg commitment.
 
-> **Status:** in progress. Phases 1 (benchmarks), 2 (Calvano replication), and 3 (no-regret learners and the algorithm tournament) are done. The full write-up of results so far is in [paper/findings.md](paper/findings.md). See the [Roadmap](#roadmap) for what's next.
+> **Status:** in progress. Phases 1–4 are done: benchmarks, the Calvano replication, the no-regret algorithm tournament, and commitment without threats. The full write-up of results so far is in [paper/findings.md](paper/findings.md). See the [Roadmap](#roadmap) for what's next.
 
 ---
 
@@ -29,6 +29,17 @@ Every algorithm played every other, including itself, in 100 sessions of 2 milli
 <p align="center"><img src="figures/phase3_regret_frontier.png" width="49%" alt="Profit gain vs measured regret with the eps-CCE frontier"> <img src="figures/phase3_price_dynamics.png" width="49%" alt="Self-play price dynamics"></p>
 
 The learning-rate robustness figure is [figures/phase3_learning_rates.png](figures/phase3_learning_rates.png).
+
+### Phase 4: commitment produces high prices without threats
+
+![Commitment against learning algorithms: predicted vs realized profit gains](figures/phase4_commitment.png)
+
+One firm runs a learning algorithm, and its rival commits to a fixed price distribution that never reacts to anything, so it cannot threaten. The best such commitment solves a Stackelberg LP: mix two high prices (1.66 and 1.70) so that the learner's best response is 1.58, well above Nash.
+
+- **Both firms gain, without threats.** Against all five learning algorithms, the learner earns Δ ≈ **0.80** and the committer 0.10–0.19, matching the LP prediction (0.81 / 0.19). Both beat every Nash equilibrium. The gains are lopsided toward the learner, and the two-firm average (≈ 0.47) is about half of Q-learning collusion.
+- **Exact commitments are fragile.** If the learner is left exactly indifferent, real learners split across near-tied prices and the committer's gain falls to the Nash level. Commitments need a margin, and the flat profit function limits how big it can be.
+- **Regret reveals the committer, not the learner.** The committer carries about 6% regret, like a colluding Q-learner, while the learner carries almost none. A test applied only to the firm running the algorithm would see nothing.
+- **Commitment reshapes algorithm choice.** With "Commit" added to the menu, committing becomes the best response to every no-regret rival. Q-learning is no longer dominant, but every equilibrium is still supra-competitive: either both firms run Q-learning (Δ = 0.83), or one commits and the other learns (0.19 / 0.81).
 
 ### Phase 2: Q-learning agents learn to collude, but their strategies are not equilibria
 
@@ -135,10 +146,10 @@ Every algorithm plays every other (including itself). The resulting payoff matri
 
 Following Arunachaleswaran et al.:
 
-- The **first mover** commits to a no-swap-regret learner.
-- The **second mover** chooses the best *fixed* pricing distribution against it. A fixed distribution never reacts, so it cannot encode threats.
-- The best static response is found by search over distributions, mirroring the Stackelberg leader LP.
-- Outcome: are prices supra-competitive, and do *both* firms earn more than competitive profit?
+- The **learner** deploys a learning algorithm (Hedge, Exp3, swap-regret, FTPL, or Q-learning).
+- The **committer** plays a fixed mixed price distribution. A fixed distribution never reacts, so it cannot encode threats.
+- The committer's optimal distribution against a best-responding learner is computed exactly with the multiple-LP Stackelberg method (one LP per candidate learner price), with an optional margin so that the learner strictly prefers its target price. A grid search over two-price mixtures confirms that simple commitments are enough.
+- Outcomes: whether prices are supra-competitive, whether *both* firms beat Nash, each firm's regret, and how adding "Commit" to the menu changes the algorithm-choice meta-game.
 
 ### Market-making extension
 
@@ -172,12 +183,12 @@ learning-algo-collusions/
 │   │   ├── exp3.py            # bandit feedback
 │   │   ├── swap_regret.py     # Blum–Mansour no-swap-regret reduction
 │   │   ├── ftpl.py            # follow the perturbed leader
-│   │   ├── match.py           # one compiled loop: any algorithm vs. any algorithm, with regret tracking
-│   │   └── static.py          # fixed distributions for commitment tests  (Phase 4; kernel support exists)
+│   │   ├── match.py           # one compiled loop: any algorithm (or a fixed distribution) vs. any other, with regret tracking
 │   ├── simulate.py            # parallel multi-session runner + per-session analysis
 │   ├── metrics.py             # profit gain, limit cycles, impulse responses, best-response checks
 │   ├── plotting.py            # shared figure style
 │   ├── equilibria.py          # LPs for most/least collusive (eps-)CCE and CE
+│   ├── commitment.py          # Stackelberg commitment LPs (fixed distributions vs. learners)
 │   ├── tournament.py          # cross-play matrix and meta-game Nash
 │   └── detection.py           # swap-regret classifier, ROC  (Phase 6)
 ├── experiments/               # scripts and configs for each experiment
@@ -199,15 +210,16 @@ Requires Python 3.11+.
 ```bash
 python -m venv .venv && source .venv/bin/activate   # or: uv venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                       # 76 tests (~10 s)
+pytest                                       # 84 tests (~10 s)
 python experiments/phase1_benchmarks.py      # benchmark tables + figures/phase1_benchmarks.png
 python experiments/phase2_baseline.py        # 1,000-session replication (~30 s)
 python experiments/phase2_sensitivity.py     # α × β grid and δ sweep (~7 min on 16 cores)
 python experiments/phase3_tournament.py      # algorithm tournament (~15–30 min)
 python experiments/phase3_sensitivity.py     # learning-rate and horizon robustness (~15–30 min)
+python experiments/phase4_commitment.py      # commitment LPs, simulations, meta-game (~6 min)
 ```
 
-All experiments use fixed seeds and reproduce exactly. Each script accepts `--plot-only` to redraw figures from saved results (Phase 2 sensitivity and Phase 3).
+All experiments use fixed seeds and reproduce exactly. Each script accepts `--plot-only` to redraw figures from saved results (Phase 2 sensitivity, Phases 3–4).
 
 ---
 
@@ -216,7 +228,7 @@ All experiments use fixed seeds and reproduce exactly. Each script accepts `--pl
 - [x] **Benchmarks:** logit demand, Bertrand–Nash and monopoly prices (continuous and on-grid), profit-gain metric
 - [x] **Calvano replication:** Q-learning profit gains, impulse responses, sensitivity analysis, exact equilibrium checks
 - [x] **No-regret tournament:** Hedge, Exp3, swap-regret, FTPL; CCE/CE bounds; cross-play matrix and meta-game equilibrium
-- [ ] **Commitment:** threat-free collusion experiment
+- [x] **Commitment:** Stackelberg commitment against learners; threat-free supra-competitive prices; meta-game with commitment
 - [ ] **Market making:** spread and tick-size results
 - [ ] **Detection:** swap-regret classifier with ROC analysis
 - [ ] **Write-up:** paper (8–12 pages) and reproducible notebooks
@@ -240,6 +252,7 @@ All experiments use fixed seeds and reproduce exactly. Each script accepts `--pl
 - Cartea, Á., Chang, P., & Penalva, J. Algorithmic collusion in electronic markets: The impact of tick size. Working paper.
 - Chassang, S., & Ortner, J. (2023). *(full citation TODO)*
 - Christie, W. G., & Schultz, P. H. (1994). Why do NASDAQ market makers avoid odd-eighth quotes? *Journal of Finance*, 49(5), 1813–1840.
+- Conitzer, V., & Sandholm, T. (2006). Computing the optimal strategy to commit to. *Proceedings of the 7th ACM Conference on Electronic Commerce*, 82–90.
 - Dou, W. W., Goldstein, I., & Ji, Y. (2025). AI-powered trading, algorithmic collusion, and price efficiency. NBER Working Paper 34054.
 - Hansen, K. T., Misra, K., & Pai, M. M. (2021). Algorithmic collusion: Supra-competitive prices via independent algorithms. *Marketing Science*, 40(1), 1–12.
 - Hartline, J. D., et al. (2024). *(full citation TODO)*
