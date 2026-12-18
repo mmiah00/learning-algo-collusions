@@ -8,6 +8,7 @@ dependencies = [
     "scipy>=1.11",
     "matplotlib>=3.8",
     "numba>=0.60",
+    "nashpy>=0.0.40",
 ]
 
 [project.optional-dependencies]

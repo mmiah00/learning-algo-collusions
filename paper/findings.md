@@ -6,9 +6,7 @@
 
 ## Abstract
 
-*(To be finalized when all phases are complete.)* We replicate the central result of Calvano, Calzolari, Denicolò and Pastorello (2020): two independent Q-learning agents that set prices in a repeated logit-demand duopoly learn supra-competitive prices, which they sustain with punishments that resemble reward-and-punishment strategies. Over 1,000 sessions at the paper's baseline parameters, the average profit gain is Δ = 0.847 (paper: 0.849). We also reproduce the paper's limit-cycle frequencies, deviation-unprofitability rates, impulse responses, and equilibrium-check statistics. We then show that the paper's equilibrium test is a one-shot deviation check, and that it overstates how close the learned strategies are to equilibrium. Under an exact best-response test, only 0.2% of sessions are Nash equilibria of the repeated game (the paper reports about 50% under its test). A rival that knew the learned strategies could raise its discounted profit by 16% on average by best-responding. The collusive outcome is robust, but the learned strategies are much more exploitable than the original paper suggests.
-
----
+*(To be finalized when all phases are complete.)* We replicate the central result of Calvano, Calzolari, Denicolò and Pastorello (2020): two independent Q-learning agents that set prices in a repeated logit-demand duopoly learn supra-competitive prices and sustain them with punishments. Over 1,000 sessions at the paper's baseline, the average profit gain is Δ = 0.847 (paper: 0.849). We also reproduce the paper's cycle frequencies, deviation statistics, impulse responses, sensitivity results, and equilibrium-check statistics. We show that the paper's equilibrium test is a one-shot deviation check: under an exact best-response test, only 0.2% of sessions are Nash equilibria of the repeated game, and an informed rival could raise its discounted profit by 16% on average. We then replace Q-learning with no-regret learners (Hedge, Exp3, a Blum–Mansour no-swap-regret learner, and FTPL). Linear programming shows that every coarse correlated equilibrium of the discretized game has a profit gain of at most 0.117, so vanishing regret of either kind rules out collusion on average. In a tournament of all algorithm pairings, no-regret learners price competitively against each other and against Q-learning (Δ ≤ 0.12), and no session violates the regret-implied bound. Q-learning pairs collude while carrying about 7% per-period regret. Yet in the meta-game where firms choose their algorithm, Q-learning is a dominant strategy, and the unique equilibrium is collusive (Δ = 0.83).
 
 ## 1. Introduction
 
@@ -174,12 +172,113 @@ Exploitability follows δ closely. For myopic agents (δ ≤ 0.4) the learned st
 
 ---
 
+## 4. No-Regret Learners and the Algorithm Tournament
+
+### 4.1 Theory: what no-regret learning allows in this game
+
+Let $\varepsilon_i$ be firm $i$'s average external regret over $T$ periods, measured in rewards scaled to [0, 1] (profit divided by the largest profit on the grid). Then the empirical joint distribution of play is an $\varepsilon$-coarse correlated equilibrium (CCE) of the stage game: no firm could have gained more than $\varepsilon_i$ per period by committing to any single price in hindsight. If swap regret is at most $\varepsilon_i$, the empirical distribution is an $\varepsilon$-correlated equilibrium (CE). Because joint profit is linear in the distribution, the largest profit gain consistent with given regret levels is a linear program over the $\varepsilon$-CCE (or $\varepsilon$-CE) polytope. For the CE, we linearize the swap-regret constraint with one auxiliary variable per recommendation.
+
+Three properties of the discretized baseline game pin down the answer.
+
+1. **Dominance solvability.** Iterated elimination of strictly dominated prices (three rounds) leaves exactly the two grid Nash prices, {1.4665, 1.5052}. The game is log-supermodular: the cross-differences of log profit are positive everywhere on the grid.
+2. **Exact equilibrium sets.** The most collusive CCE puts all its mass on the upper grid Nash equilibrium (Δ = 0.117), and the least collusive on the lower one (Δ = −0.024). The CE bounds are identical. **In this game, every CCE, and therefore every CE, has a profit gain between −0.024 and 0.117.** External regret is already enough to rule out collusion; the stronger swap-regret guarantee adds nothing at ε = 0.
+3. **Approximate equilibria.** The largest profit gain over ε-CCEs rises steeply with ε:
+
+| ε (per-period regret, share of max profit) | 0 | 0.001 | 0.005 | 0.01 | 0.02 | 0.05 | 0.10 |
+|---|---|---|---|---|---|---|---|
+| Max Δ, ε-CCE | 0.117 | 0.152 | 0.283 | 0.408 | 0.533 | 0.764 | 0.934 |
+| Max Δ, ε-CE | 0.117 | 0.152 | 0.283 | 0.400 | 0.533 | 0.764 | 0.934 |
+
+Two learners with vanishing regret must end up near competitive prices on average. A Q-learning pair with Δ ≈ 0.85 must have per-period regret of roughly 7% of maximum profit for at least one firm. These are statements about time averages over the whole horizon. They constrain the last-iterate behavior only insofar as the final window is itself low-regret.
+
+This sharpens the project's original question. The literature contrasts external and swap regret (Hartline et al., 2024): with vanishing swap regret, prices converge to competitive levels; with external regret alone, they need not. In logit Bertrand competition on this grid, the two coincide. The relevant distinction is between learners with **vanishing** regret and learners whose regret stays bounded away from zero, like Q-learning.
+
+### 4.2 Algorithms
+
+| Algorithm | Feedback | Guarantee | Learning rate (horizon T, m = 15 prices) |
+|---|---|---|---|
+| Hedge | full information (counterfactual profits; requires knowing demand) | external regret ≤ √(T ln m / 2) | η = √(8 ln m / T) |
+| Exp3 | bandit (own realized profit only) | expected external regret ≤ √(2 T m ln m) | η = √(2 ln m / (m T)), loss-based estimator |
+| Swap-regret | full information | swap regret ≤ m × Hedge bound (Blum–Mansour) | η = √(8 ln m / T) per copy |
+| FTPL | full information | expected external regret O(√(m T)) | Uniform[0, √(m T)] perturbations |
+| Q-learning | bandit, conditions on last prices | none | Calvano baseline (α = 0.15, β = 4×10⁻⁶, δ = 0.95) |
+
+All algorithms share one compiled simulation loop. It is tested against a plain-Python reference for Q-learning, against NumPy recomputation for every reported regret and profit statistic, and against known behavior (each learner finds a near-best response to a fixed rival; Hedge's regret stays within its theoretical bound; the Blum–Mansour learner has low swap regret against a mixed rival).
+
+Regret is computed identically for every algorithm from realized play, as a regulator with knowledge of demand could: the reward of price b in period t is the profit the firm would have earned charging b against the rival's actual price. For Q-learning this ignores the rival's dynamic response. That is the standard definition, and it is exactly what makes Q-learning's collusion visible as regret.
+
+### 4.3 Tournament results
+
+Each of the 15 unordered pairings (including self-play) was played in 100 independent sessions of T = 2,000,000 periods. Profit gains are measured over the final 200,000 periods; full-horizon values, which include the learning phase, are given where relevant. All 95% confidence intervals on cell means are ≤ ±0.02.
+
+**Table 5. Profit gain Δ of the row algorithm against the column algorithm (final 10% of periods).**
+
+| | Q-learning | Hedge | Exp3 | Swap-regret | FTPL |
+|---|---:|---:|---:|---:|---:|
+| **Q-learning** | **0.832** | 0.116 | 0.097 | 0.075 | 0.109 |
+| **Hedge** | 0.117 | −0.024 | 0.032 | −0.022 | −0.016 |
+| **Exp3** | 0.047 | −0.011 | 0.044 | −0.001 | 0.024 |
+| **Swap-regret** | 0.049 | −0.023 | 0.038 | −0.024 | 0.008 |
+| **FTPL** | 0.047 | −0.024 | 0.033 | −0.024 | −0.004 |
+
+Three findings stand out.
+
+1. **No-regret learners do not collude.** In every pairing of two no-regret algorithms, the profit gain lies between −0.024 and +0.044, inside or just above the exact CCE range [−0.024, 0.117]. Hedge self-play converges exactly to the lower grid Nash equilibrium (average price 1.4665, Δ = −0.024), as do Swap-regret and FTPL self-play. Exp3 self-play ends slightly higher (price 1.487, Δ = 0.044), because bandit feedback makes it learn more slowly within the horizon. The self-play price paths (Figure: `figures/phase3_price_dynamics.png`) show all four no-regret algorithms falling monotonically toward the Nash price within the first few hundred thousand periods. Q-learning instead first falls and then climbs to about 1.78 as its exploration fades.
+2. **Q-learning self-play reproduces Phase 2.** Over a fixed 2M-period horizon, without the convergence stopping rule, Q-learning self-play reaches Δ = 0.832 in the final window, consistent with Phase 2 (0.847). Its full-horizon average is 0.612, because the early periods are spent exploring at low prices.
+3. **Mixed pairings settle near the upper grid equilibrium.** When a Q-learner faces any no-regret learner, prices end near the upper grid Nash equilibrium (1.505). Against Hedge, both firms earn Δ ≈ 0.117, exactly the upper equilibrium. Against Exp3, Swap-regret, and FTPL, the Q-learner earns 0.075–0.109 and its opponent 0.047–0.049. A no-regret opponent cannot sustain collusion with the Q-learner, which would require tolerating regret, and it also cannot exploit the Q-learner's state-dependent strategy, because no-regret learners compete only against fixed prices.
+
+### 4.4 The algorithm-choice meta-game
+
+Treating Table 5 as a symmetric two-player game in which each firm chooses an algorithm, support enumeration (nashpy) finds a **unique Nash equilibrium: both firms choose Q-learning**, with payoff Δ = 0.832. Q-learning is the best response to every algorithm in the menu, so it is a dominant strategy. Against itself it earns 0.832 versus at most 0.117 for any alternative; against each no-regret learner it earns 0.075–0.116 versus at most 0.044. The conclusion is unchanged with full-horizon payoffs, which charge each algorithm for its learning phase. If Q-learning is removed from the menu, the unique equilibrium of the remaining game is Exp3 versus Exp3 (Δ = 0.044).
+
+So a profit-maximizing firm choosing among these algorithms would pick the one that colludes, and its rival would do the same. Choosing a learning algorithm is itself a strategic decision, and here it leads to collusive outcomes even though every no-regret algorithm on the menu would have produced competitive prices.
+
+### 4.5 Regret as the signature of collusion
+
+Every session's full-horizon play is an ε-CCE with ε equal to the firms' measured external regrets. Checking 300 randomly sampled sessions against the exact LP bound found **no violations** (minimum slack 0.07), which validates the theory and the regret computations. Figure `figures/phase3_regret_frontier.png` plots each session's profit gain against the larger of the two firms' regrets, together with the frontier. The three groups separate cleanly:
+
+| Pairing | Mean external regret (full horizon) | Mean Δ per firm (full horizon) |
+|---|---:|---:|
+| Two no-regret learners | 0.0002 – 0.003 | −0.003 – 0.083 |
+| Q-learner vs. no-regret learner (Q-learner's regret) | 0.014 – 0.018 | 0.11 – 0.19 |
+| Two Q-learners | 0.066 (0.086 in the final window) | 0.612 |
+
+Q-learning pairs collude by tolerating large regret. Each Q-learner could have earned 6.6% more of the maximum per-period profit by charging the best fixed price against its rival's realized prices. That is the regret level the ε-CCE frontier says is needed to sustain Δ ≈ 0.6–0.85. This is the basis for the Phase 6 detection exercise. Q-learners do not have higher *swap* regret than external regret in any meaningful sense (0.068 vs. 0.066), consistent with the two equilibrium notions coinciding in this game.
+
+### 4.6 Robustness: learning rates and horizon
+
+**Learning rates.** In self-play with T = 2M, we scaled each no-regret algorithm's learning rate from 0.1× to 100× its theory-tuned value (for FTPL, we divided the perturbation scale). Figure: `figures/phase3_learning_rates.png`.
+
+| Multiplier | 0.1× | 0.3× | 1× | 3× | 10× | 30× | 100× |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Hedge Δ | 0.049 | −0.008 | −0.024 | −0.024 | −0.024 | −0.024 | −0.024 |
+| Exp3 Δ | 0.139 | 0.080 | 0.044 | 0.016 | 0.049 | 0.111 | 0.210 |
+| Swap-regret Δ | 0.136 | 0.058 | −0.024 | −0.024 | −0.024 | −0.024 | −0.024 |
+| FTPL Δ | 0.065 | 0.039 | −0.004 | −0.024 | −0.024 | −0.024 | −0.024 |
+| Exp3 external regret | 0.018 | 0.008 | 0.003 | 0.0025 | 0.005 | 0.011 | 0.023 |
+
+(50 sessions per cell.) Faster full-information learning only speeds convergence to the lower grid equilibrium. Learning 3–10× too slowly leaves prices elevated within the horizon (Δ up to 0.14), with correspondingly higher regret. Exp3 is U-shaped: with very large learning rates, its importance-weighted estimates become extremely noisy, play becomes erratic and sticky, regret rises to 2.3%, and Δ reaches 0.21. Across all 28 configurations, the largest profit gain is 0.21, every elevated profit gain is accompanied by elevated regret, and all remain far below Q-learning's 0.83.
+
+**Horizon.** With theory-tuned rates, both Δ and regret shrink as T grows. Hedge's final-window Δ goes from 0.059 (T = 10⁴) to −0.024 (T ≥ 10⁶). Exp3's goes from 0.196 to 0.052 (T = 10⁶) to 0.003 (T = 10⁷), with external regret falling from 0.027 to 0.0016.
+
+### 4.7 Summary of Phase 3
+
+1. **Theory.** In the discretized logit duopoly, every CCE has profit gain at most 0.117. No-regret learning therefore rules out collusion on average, and here it does not matter whether the guarantee is for external or swap regret.
+2. **Simulation.** All four no-regret algorithms price competitively in every pairing (Δ ≤ 0.044 at theory-tuned rates; at most 0.21 under severe mis-tuning). No session violates the ε-CCE bound implied by its measured regret.
+3. **Algorithm choice.** In the meta-game among algorithms, Q-learning is dominant, and the unique equilibrium has both firms colluding (Δ = 0.83). The collusion problem is about which algorithms firms choose to deploy, not about learning algorithms in general.
+4. **Policy hook.** Collusive Q-learners carry about 7% per-period regret, versus less than 0.3% for no-regret learners. Measured regret separates collusive from competitive pairs in this tournament. Phase 4 tests whether this survives commitment strategies designed to produce high prices with low regret.
+
+
+---
+
 ## Reproducibility
 
 ```bash
 python experiments/phase1_benchmarks.py     # Section 2
 python experiments/phase2_baseline.py       # Sections 3.2-3.4 (seed 2020, 1,000 sessions)
 python experiments/phase2_sensitivity.py    # Section 3.5 (seed 2021)
+python experiments/phase3_tournament.py     # Sections 4.3-4.5 (seed 2022; ~30 min)
+python experiments/phase3_sensitivity.py    # Section 4.6 (seed 2023)
 ```
 
 Raw learned strategies are saved to `results/*.npz`, and headline numbers to `results/*_summary.json`.
@@ -187,4 +286,5 @@ Raw learned strategies are saved to `results/*.npz`, and headline numbers to `re
 ## References
 
 - Calvano, E., Calzolari, G., Denicolò, V., & Pastorello, S. (2020). Artificial intelligence, algorithmic pricing, and collusion. *American Economic Review*, 110(10), 3267–3297.
+- Blum, A., & Mansour, Y. (2007). From external to internal regret. *Journal of Machine Learning Research*, 8, 1307–1324.
 - Arunachaleswaran, E. R., Collina, N., Kannan, S., Roth, A., & Ziani, J. (2025). Algorithmic collusion without threats. *ITCS 2025*.

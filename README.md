@@ -9,13 +9,26 @@ Calvano, Calzolari, Denicolò & Pastorello (AER, 2020) showed that the answer ca
 
 The deliverable is a reproducible simulation study on a question regulators care about, tied directly to the theory of correlated equilibria, no-regret learning, and Stackelberg commitment.
 
-> **Status:** in progress. Phases 1 (benchmarks) and 2 (Calvano replication) are done. The full write-up of results so far is in [paper/findings.md](paper/findings.md). See the [Roadmap](#roadmap) for what's next.
+> **Status:** in progress. Phases 1 (benchmarks), 2 (Calvano replication), and 3 (no-regret learners and the algorithm tournament) are done. The full write-up of results so far is in [paper/findings.md](paper/findings.md). See the [Roadmap](#roadmap) for what's next.
 
 ---
 
 ## Headline results
 
-*The algorithm tournament heatmap (Phase 3) will join the impulse response at the top of this section.*
+### Phase 3: no-regret learners don't collude, but firms would choose the algorithm that does
+
+![Algorithm tournament: profit gain of each algorithm against each rival](figures/phase3_tournament.png)
+
+Every algorithm played every other, including itself, in 100 sessions of 2 million periods.
+
+- **Theory first.** A linear program over the stage game shows that every coarse correlated equilibrium (CCE) of the discretized pricing game has a profit gain of at most **0.117**, which is the upper grid Nash equilibrium. Learners with vanishing regret must therefore end up near competitive prices on average. In this game, external regret is enough; swap regret adds nothing.
+- **No-regret learners price competitively.** Hedge, Exp3, the Blum–Mansour swap-regret learner, and FTPL reach Δ between −0.02 and 0.04 against each other. Q-learning pairs still collude (Δ = 0.83). Mixed pairings settle near the upper grid equilibrium (Δ ≈ 0.05–0.12).
+- **But Q-learning is a dominant strategy.** In the meta-game where each firm picks its algorithm, Q-learning is the best response to every rival algorithm. The unique equilibrium has both firms deploy it and collude.
+- **Collusion shows up as regret.** Colluding Q-learners carry about **7%** per-period regret (versus < 0.3% for no-regret learners), exactly the level the theory says is needed to sustain such prices. None of 300 checked sessions exceeds the regret-implied bound. Even badly mis-tuned no-regret learners never exceed Δ = 0.21.
+
+<p align="center"><img src="figures/phase3_regret_frontier.png" width="49%" alt="Profit gain vs measured regret with the eps-CCE frontier"> <img src="figures/phase3_price_dynamics.png" width="49%" alt="Self-play price dynamics"></p>
+
+The learning-rate robustness figure is [figures/phase3_learning_rates.png](figures/phase3_learning_rates.png).
 
 ### Phase 2: Q-learning agents learn to collude, but their strategies are not equilibria
 
@@ -116,6 +129,8 @@ Profits are rescaled to [0, 1] so the regret bounds apply. Hedge's full-informat
 
 Every algorithm plays every other (including itself). The resulting payoff matrix defines a **meta-game in which the strategies are algorithms**, solved for Nash equilibria via support enumeration / Lemke–Howson (`nashpy`). This answers the question a firm actually faces: which algorithm should it deploy, and does the equilibrium choice lead to high prices? External and swap regret are tracked for every agent in every pairing.
 
+**Theoretical benchmark.** The time average of play by learners with average regret ε is an ε-CCE (external) or ε-CE (swap). Linear programs over these sets give the largest profit gain consistent with any measured regret level, which serves both as a prediction and as a check on every simulated session.
+
 ### Commitment without threats
 
 Following Arunachaleswaran et al.:
@@ -153,19 +168,22 @@ learning-algo-collusions/
 │   │   └── market_making.py   # spread competition with adverse selection  (Phase 5)
 │   ├── agents/
 │   │   ├── qlearning.py       # Numba-compiled Calvano Q-learning
-│   │   ├── hedge.py           # (Phase 3)
-│   │   ├── exp3.py            # (Phase 3)
-│   │   ├── swap_regret.py     # Blum–Mansour wrapper  (Phase 3)
-│   │   └── static.py          # fixed distributions for commitment tests  (Phase 4)
+│   │   ├── hedge.py           # multiplicative weights (full information)
+│   │   ├── exp3.py            # bandit feedback
+│   │   ├── swap_regret.py     # Blum–Mansour no-swap-regret reduction
+│   │   ├── ftpl.py            # follow the perturbed leader
+│   │   ├── match.py           # one compiled loop: any algorithm vs. any algorithm, with regret tracking
+│   │   └── static.py          # fixed distributions for commitment tests  (Phase 4; kernel support exists)
 │   ├── simulate.py            # parallel multi-session runner + per-session analysis
 │   ├── metrics.py             # profit gain, limit cycles, impulse responses, best-response checks
 │   ├── plotting.py            # shared figure style
-│   ├── tournament.py          # cross-play matrix and meta-game Nash  (Phase 3)
+│   ├── equilibria.py          # LPs for most/least collusive (eps-)CCE and CE
+│   ├── tournament.py          # cross-play matrix and meta-game Nash
 │   └── detection.py           # swap-regret classifier, ROC  (Phase 6)
 ├── experiments/               # scripts and configs for each experiment
 ├── figures/                   # generated figures
 ├── results/                   # raw learned strategies (.npz) and headline numbers (.json)
-├── tests/                     # benchmarks, Q-learning kernel vs. reference, metrics
+├── tests/                     # benchmarks, kernels vs. reference implementations, regret, LPs
 ├── paper/                     # findings.md: full research-paper-style write-up
 └── README.md
 ```
@@ -181,13 +199,15 @@ Requires Python 3.11+.
 ```bash
 python -m venv .venv && source .venv/bin/activate   # or: uv venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                       # 49 tests: benchmarks, Q-learning kernel vs. reference, metrics
+pytest                                       # 76 tests (~10 s)
 python experiments/phase1_benchmarks.py      # benchmark tables + figures/phase1_benchmarks.png
 python experiments/phase2_baseline.py        # 1,000-session replication (~30 s)
 python experiments/phase2_sensitivity.py     # α × β grid and δ sweep (~7 min on 16 cores)
+python experiments/phase3_tournament.py      # algorithm tournament (~15–30 min)
+python experiments/phase3_sensitivity.py     # learning-rate and horizon robustness (~15–30 min)
 ```
 
-All experiments use fixed seeds and reproduce exactly.
+All experiments use fixed seeds and reproduce exactly. Each script accepts `--plot-only` to redraw figures from saved results (Phase 2 sensitivity and Phase 3).
 
 ---
 
@@ -195,7 +215,7 @@ All experiments use fixed seeds and reproduce exactly.
 
 - [x] **Benchmarks:** logit demand, Bertrand–Nash and monopoly prices (continuous and on-grid), profit-gain metric
 - [x] **Calvano replication:** Q-learning profit gains, impulse responses, sensitivity analysis, exact equilibrium checks
-- [ ] **No-regret tournament:** Hedge, Exp3, swap-regret learners; cross-play matrix and meta-game equilibrium
+- [x] **No-regret tournament:** Hedge, Exp3, swap-regret, FTPL; CCE/CE bounds; cross-play matrix and meta-game equilibrium
 - [ ] **Commitment:** threat-free collusion experiment
 - [ ] **Market making:** spread and tick-size results
 - [ ] **Detection:** swap-regret classifier with ROC analysis

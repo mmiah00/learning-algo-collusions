@@ -1,0 +1,142 @@
+"""Coarse correlated and correlated equilibria of the discretized stage game.
+
+If both firms have average external regret at most eps, the empirical
+distribution of play is an eps-coarse correlated equilibrium (CCE); with swap
+regret at most eps it is an eps-correlated equilibrium (CE). Solving linear
+programs over these sets therefore bounds the profit gain that no-regret
+learners can sustain on average, as a function of their measured regret.
+
+Regret and eps are in the same scaled units used by the match kernel:
+profits divided by the largest profit on the grid.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.optimize import linprog
+
+
+@dataclass(frozen=True)
+class EquilibriumBound:
+    joint_profit: float          # sum of the two firms' expected profits
+    profits: np.ndarray          # (2,) expected profits
+    distribution: np.ndarray     # (m, m) joint distribution over price pairs
+
+
+def _constraints(profits, kind):
+    """Rows of A in A x <= eps, with x the flattened joint distribution.
+
+    Each row is a deviation incentive in *scaled* units; also returns, for
+    each row, which firm it belongs to (so per-firm eps can be applied).
+    """
+    m = profits.shape[0]
+    scale = profits.max()
+    U0, U1 = profits[:, :, 0] / scale, profits[:, :, 1] / scale
+    rows, owner = [], []
+    if kind == "cce":
+        for d in range(m):
+            rows.append((U0[d, :][None, :] - U0).ravel())   # firm 0 always plays d instead
+            owner.append(0)
+            rows.append((U1[:, d][:, None] - U1).ravel())   # firm 1 always plays d instead
+            owner.append(1)
+    elif kind == "ce":
+        for a in range(m):
+            for d in range(m):
+                if a == d:
+                    continue
+                r0 = np.zeros((m, m))
+                r0[a, :] = U0[d, :] - U0[a, :]   # firm 0 plays d whenever told a
+                rows.append(r0.ravel())
+                owner.append(0)
+                r1 = np.zeros((m, m))
+                r1[:, a] = U1[:, d] - U1[:, a]
+                rows.append(r1.ravel())
+                owner.append(1)
+    else:
+        raise ValueError("kind must be 'cce' or 'ce'")
+    return np.array(rows), np.array(owner)
+
+
+def extreme_equilibrium(profits, kind="cce", eps=0.0, maximize=True) -> EquilibriumBound:
+    """Joint-profit-maximizing (or minimizing) eps-CCE / eps-CE.
+
+    ``eps`` may be a scalar or a pair (eps_0, eps_1). For a CE, eps bounds the
+    total swap-regret gain summed over recommendations, matching the per-period
+    swap regret reported by the match kernel.
+    """
+    m = profits.shape[0]
+    eps = np.broadcast_to(np.asarray(eps, dtype=float), (2,))
+    if kind == "ce":
+        # Swap regret sums the best deviation over recommendations a, so the
+        # eps-CE constraint is: for every mapping phi, sum_a gain(a, phi(a)) <= eps.
+        # Linearize with auxiliary variables g_{i,a} >= gain(a, d) for all d,
+        # sum_a g_{i,a} <= eps_i.
+        return _extreme_ce(profits, eps, maximize)
+    A, owner = _constraints(profits, kind)
+    c = -(profits[:, :, 0] + profits[:, :, 1]).ravel()
+    if not maximize:
+        c = -c
+    res = linprog(c, A_ub=A, b_ub=eps[owner], A_eq=np.ones((1, m * m)), b_eq=[1.0],
+                  bounds=(0, None), method="highs")
+    if res.status != 0:
+        raise RuntimeError(res.message)
+    return _bound(profits, res.x[: m * m])
+
+
+def _extreme_ce(profits, eps, maximize):
+    m = profits.shape[0]
+    scale = profits.max()
+    U = [profits[:, :, 0] / scale, profits[:, :, 1].T / scale]  # U[i][own, rival]
+    n_x = m * m
+    n_g = 2 * m
+    rows, rhs = [], []
+    for i in range(2):
+        for a in range(m):
+            for d in range(m):
+                if a == d:
+                    continue
+                gain = np.zeros((m, m))  # indexed [own, rival] for firm i
+                gain[a, :] = U[i][d, :] - U[i][a, :]
+                gx = gain if i == 0 else gain.T  # back to [a0, a1] layout
+                row = np.zeros(n_x + n_g)
+                row[:n_x] = gx.ravel()
+                row[n_x + i * m + a] = -1.0      # gain(a, d) <= g_{i,a}
+                rows.append(row)
+                rhs.append(0.0)
+        row = np.zeros(n_x + n_g)
+        row[n_x + i * m: n_x + (i + 1) * m] = 1.0  # sum_a g_{i,a} <= eps_i
+        rows.append(row)
+        rhs.append(eps[i])
+    c = np.zeros(n_x + n_g)
+    c[:n_x] = -(profits[:, :, 0] + profits[:, :, 1]).ravel()
+    if not maximize:
+        c[:n_x] *= -1
+    A_eq = np.zeros((1, n_x + n_g))
+    A_eq[0, :n_x] = 1.0
+    bounds = [(0, None)] * n_x + [(0, None)] * n_g
+    res = linprog(c, A_ub=np.array(rows), b_ub=np.array(rhs), A_eq=A_eq, b_eq=[1.0],
+                  bounds=bounds, method="highs")
+    if res.status != 0:
+        raise RuntimeError(res.message)
+    return _bound(profits, res.x[:n_x])
+
+
+def _bound(profits, x):
+    m = profits.shape[0]
+    dist = np.clip(x, 0, None).reshape(m, m)
+    dist /= dist.sum()
+    pi = np.array([(dist * profits[:, :, 0]).sum(), (dist * profits[:, :, 1]).sum()])
+    return EquilibriumBound(joint_profit=float(pi.sum()), profits=pi, distribution=dist)
+
+
+def max_gain_frontier(profits, pi_nash, pi_monopoly, eps_values, kind="cce"):
+    """Largest average profit gain attainable in any eps-CCE (or eps-CE), per eps."""
+    from src.metrics import profit_gain
+
+    out = []
+    for e in eps_values:
+        b = extreme_equilibrium(profits, kind=kind, eps=e, maximize=True)
+        out.append(float(profit_gain(b.profits, pi_nash, pi_monopoly).mean()))
+    return np.array(out)
