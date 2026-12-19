@@ -6,7 +6,7 @@
 
 ## Abstract
 
-*(To be finalized when all phases are complete.)* We replicate the central result of Calvano, Calzolari, Denicolò and Pastorello (2020): two independent Q-learning agents that set prices in a repeated logit-demand duopoly learn supra-competitive prices and sustain them with punishments. Over 1,000 sessions at the paper's baseline, the average profit gain is Δ = 0.847 (paper: 0.849). We also reproduce the paper's cycle frequencies, deviation statistics, impulse responses, sensitivity results, and equilibrium-check statistics. We show that the paper's equilibrium test is a one-shot deviation check: under an exact best-response test, only 0.2% of sessions are Nash equilibria of the repeated game, and an informed rival could raise its discounted profit by 16% on average. We then replace Q-learning with no-regret learners (Hedge, Exp3, a Blum–Mansour no-swap-regret learner, and FTPL). Linear programming shows that every coarse correlated equilibrium of the discretized game has a profit gain of at most 0.117, so vanishing regret of either kind rules out collusion on average. In a tournament of all algorithm pairings, no-regret learners price competitively against each other and against Q-learning (Δ ≤ 0.12), and no session violates the regret-implied bound. Q-learning pairs collude while carrying about 7% per-period regret. Yet in the meta-game where firms choose their algorithm, Q-learning is a dominant strategy, and the unique equilibrium is collusive (Δ = 0.83). Finally, a firm that commits to a fixed price distribution against a no-regret learner (the Stackelberg LP solution) produces supra-competitive prices without threats: the learner earns Δ ≈ 0.80 and the committer 0.10–0.19. The committer carries regret comparable to a colluding Q-learner, and the learner carries almost none. Adding commitment to the menu makes committing the best response to every no-regret rival, and all equilibria of the expanded meta-game remain supra-competitive.
+*(To be finalized when all phases are complete.)* We replicate the central result of Calvano, Calzolari, Denicolò and Pastorello (2020): two independent Q-learning agents that set prices in a repeated logit-demand duopoly learn supra-competitive prices and sustain them with punishments. Over 1,000 sessions at the paper's baseline, the average profit gain is Δ = 0.847 (paper: 0.849). We also reproduce the paper's cycle frequencies, deviation statistics, impulse responses, sensitivity results, and equilibrium-check statistics. We show that the paper's equilibrium test is a one-shot deviation check: under an exact best-response test, only 0.2% of sessions are Nash equilibria of the repeated game, and an informed rival could raise its discounted profit by 16% on average. We then replace Q-learning with no-regret learners (Hedge, Exp3, a Blum–Mansour no-swap-regret learner, and FTPL). Linear programming shows that every coarse correlated equilibrium of the discretized game has a profit gain of at most 0.117, so vanishing regret of either kind rules out collusion on average. In a tournament of all algorithm pairings, no-regret learners price competitively against each other and against Q-learning (Δ ≤ 0.12), and no session violates the regret-implied bound. Q-learning pairs collude while carrying about 7% per-period regret. Yet in the meta-game where firms choose their algorithm, Q-learning is a dominant strategy, and the unique equilibrium is collusive (Δ = 0.83). Finally, a firm that commits to a fixed price distribution against a no-regret learner (the Stackelberg LP solution) produces supra-competitive prices without threats: the learner earns Δ ≈ 0.80 and the committer 0.10–0.19. The committer carries regret comparable to a colluding Q-learner, and the learner carries almost none. Adding commitment to the menu makes committing the best response to every no-regret rival, and all equilibria of the expanded meta-game remain supra-competitive. In a market-making version of the game, where two dealers compete on quoted spreads with adverse selection, Q-learning dealers again collude (Δ ≈ 0.85 at every tick size). Here, unlike in logit Bertrand, external regret no longer rules out collusion: with fine ticks some coarse correlated equilibrium has Δ = 0.73, while every correlated equilibrium is capped at the best grid Nash equilibrium. No-regret dealers converge to that equilibrium, whose profit gain falls from 0.82 to 0.15 as the tick shrinks from 1/2 to 1/16. Smaller ticks lower taker costs under competitive dealers but not under colluding ones.
 
 ## 1. Introduction
 
@@ -345,6 +345,109 @@ Q-learning is no longer dominant. **Committing is the best response to every no-
 
 ---
 
+## 6. Learning Market Makers
+
+### 6.1 Model
+
+The third extension recasts the pricing game as two dealers (market makers) competing for order flow by quoting spreads, in the spirit of Cartea, Chang and Penalva. Each period, dealer $i$ quotes a half-spread $s_i$ on a tick grid $\{\tau, 2\tau, \dots\}$ up to 2.5. One liquidity taker arrives and trades with the dealer quoting the best (lowest) half-spread $s_b = \min(s_0, s_1)$, with ties split at random. The taker has one of two types.
+
+- **Informed** (probability $\pi = 0.3$): she knows the asset's value is about to move by $\sigma = 1$ and trades only if $\sigma > s_b$. The dealer who fills the order loses $\sigma - s_b$ (adverse selection, as in Glosten & Milgrom, 1985).
+- **Uninformed** (probability $1 - \pi$): she trades with probability $e^{-s_b/\kappa}$ ($\kappa = 2$), and the dealer earns $s_b$.
+
+A dealer who wins the order at half-spread $s$ therefore earns, in expectation,
+$$f(s) = (1-\pi)\, s\, e^{-s/\kappa} - \pi \max(\sigma - s, 0).$$
+
+This is Bertrand competition with homogeneous products: the lower quote takes the whole order. Two benchmarks define the scale.
+
+- **Competitive.** Undercutting drives continuous-spread competition to the zero-profit half-spread $s_0 = 0.336$, where $f(s_0) = 0$.
+- **Collusive.** The maximizer of $f$ is $s_M = \kappa = 2$, and two colluding dealers split $f(s_M) = 0.515$.
+
+The profit gain is $\Delta = \pi_i / (f(s_M)/2)$: 0 at the competitive benchmark and 1 under full collusion, as in the Bertrand game. We study four tick sizes, $\tau \in \{1/2, 1/4, 1/8, 1/16\}$, giving $m = 5, 10, 20, 40$ quotes.
+
+Unlike the logit game, payoffs are random. Each period's realized profit is drawn from five outcomes: an informed or an uninformed trade filled by either dealer, or no trade. The match kernel takes outcome tables and their probabilities. Bandit learners (Q-learning, Exp3) learn from realized profits, the information a dealer actually sees. Full-information learners (Hedge, swap-regret) receive expected counterfactual profits, and regret and profits are measured from the expected table. Rewards are mapped to [0, 1] using the range of realized profits.
+
+### 6.2 Theory: tick size, and external versus swap regret
+
+Table 8 gives the stage-game benchmarks on each grid. The CCE and CE columns are the range of Δ over all exact CCEs and CEs (linear programs, as in Section 4.1).
+
+**Table 8. Stage-game benchmarks by tick size.**
+
+| Tick | m | Grid Nash half-spreads (Δ) | CE range of Δ | CCE range of Δ |
+|---|---:|---|---|---|
+| 1/2 | 5 | 0.5 (0.24), 1.0 (0.82) | 0.24 – 0.82 | 0.24 – 0.82 |
+| 1/4 | 10 | 0.5 (0.24), 0.75 (0.55) | 0.24 – 0.55 | 0.17 – 0.66 |
+| 1/8 | 20 | 0.375 (0.06), 0.5 (0.24) | 0.06 – 0.24 | 0.05 – 0.73 |
+| 1/16 | 40 | 0.375 (0.06), 0.4375 (0.15) | 0.06 – 0.15 | 0.02 – 0.73 |
+
+Two results stand out.
+
+**Large ticks support wide spreads in equilibrium.** With $\tau = 1/2$, both dealers quoting 1.0 is a stage-game Nash equilibrium with Δ = 0.82. Undercutting to 0.5 would win the whole order but at a spread so close to the competitive level that it earns less than half the order at 1.0. As the tick shrinks, the highest grid equilibrium falls to Δ = 0.56, 0.24, and 0.15. This is the mechanism Cartea, Chang and Penalva emphasize: a coarse tick obstructs competition by making each undercut expensive, and no learning is needed to sustain it.
+
+**External regret no longer rules out collusion; swap regret still does.** In the Bertrand game of Section 4, every CCE had Δ ≤ 0.117, so external regret was enough. Here the CCE set is much larger than the CE set once the tick is fine. At $\tau = 1/16$, some CCE has Δ = 0.73, while every CE has Δ ≤ 0.15, equal to the best grid Nash equilibrium. The collusive CCEs have both dealers quote a common spread drawn at random, from well above competitive (0.625) up to the monopoly level (2.0, with probability 0.37). A dealer who deviates to a fixed quote $d$ wins the whole order whenever the recommended spread is above $d$, and nothing when it is below. A low $d$ wins often but at a thin margin; a high $d$ keeps the margin but rarely wins. The distribution is tuned so that no single quote beats half the order at the recommended spread. Swap regret allows the deviation to depend on the recommendation ("whenever told $s$, quote one tick below $s$"), and that rules out every such equilibrium. The structure is that of a first-price (procurement) auction, where coarse correlated equilibria can be far from the competitive outcome but correlated equilibria cannot (Feldman, Lucier & Nisan, 2016). Here the external-versus-swap distinction stressed by Hartline et al. (2024, 2025) matters.
+
+### 6.3 Simulation design
+
+Each algorithm played itself in 100 sessions per tick size. Statistics are over the final 10% of each run.
+
+- **Hedge, Exp3, swap-regret:** T = 2,000,000 with theory-tuned learning rates. At the finest tick we also ran a 10,000,000-period horizon (100 sessions for Hedge and Exp3, 33 for swap-regret) to separate slow convergence from steady states.
+- **Q-learning:** Calvano's α = 0.15 and δ = 0.95. The number of state-action cells grows as $m^3$ (from 125 at τ = 1/2 to 64,000 at τ = 1/16). With Calvano's exploration rate β = 4×10⁻⁶, each cell at the finest tick gets only a handful of exploratory visits, and in a pilot no session converged. The main specification therefore scales exploration as $\beta_m = 4\times10^{-6}\,(15/m)^3$. This keeps expected exploratory visits per cell at the m = 15 baseline level, and the horizon is long enough for exploration to die out ($e^{-\beta_m T} = e^{-20}$; T = 2M, 2M, 12M, and 95M periods). The unscaled β with T = 5M is reported as a robustness check. Convergence is recorded with Calvano's rule (each agent's greedy strategy unchanged for 100,000 periods), but runs continue to T.
+
+### 6.4 Results
+
+**Table 9. Self-play outcomes by tick size (final 10% of play; ± is a 95% CI).**
+
+| Tick | Algorithm | Dealer Δ | Best half-spread | in ticks | Taker volume | Ext. regret | Swap regret |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 1/2 | Q-learning | 0.854 ± 0.009 | 1.153 | 2.3 | 0.398 | 0.030 | 0.034 |
+| | Hedge | 0.824 | 1.000 | 2.0 | 0.425 | 0.000 | 0.000 |
+| | Exp3 | 0.818 | 0.994 | 2.0 | 0.426 | 0.001 | 0.001 |
+| | Swap-regret | 0.824 | 1.000 | 2.0 | 0.425 | 0.000 | 0.000 |
+| 1/4 | Q-learning | 0.865 ± 0.010 | 1.246 | 5.0 | 0.381 | 0.041 | 0.053 |
+| | Hedge | 0.555 | 0.750 | 3.0 | 0.481 | 0.000 | 0.000 |
+| | Exp3 | 0.542 | 0.740 | 3.0 | 0.484 | 0.001 | 0.001 |
+| | Swap-regret | 0.555 | 0.750 | 3.0 | 0.481 | 0.000 | 0.000 |
+| 1/8 | Q-learning | 0.853 ± 0.007 | 1.214 | 9.7 | 0.387 | 0.039 | 0.057 |
+| | Hedge | 0.238 | 0.500 | 4.0 | 0.545 | 0.000 | 0.000 |
+| | Exp3 | 0.311 ± 0.008 | 0.557 | 4.5 | 0.530 | 0.006 | 0.006 |
+| | Swap-regret | 0.238 | 0.500 | 4.0 | 0.545 | 0.000 | 0.000 |
+| 1/16 | Q-learning | 0.838 ± 0.006 | 1.179 | 18.9 | 0.394 | 0.038 | 0.059 |
+| | Hedge | 0.150 | 0.438 | 7.0 | 0.562 | 0.000 | 0.000 |
+| | Exp3 | 0.282 ± 0.003 | 0.537 | 8.6 | 0.536 | 0.010 | 0.010 |
+| | Swap-regret | 0.205 ± 0.001 | 0.477 | 7.6 | 0.552 | 0.004 | 0.004 |
+| 1/16, T = 10M | Hedge | 0.150 | 0.438 | 7.0 | 0.562 | 0.000 | 0.000 |
+| | Exp3 | 0.208 ± 0.003 | 0.481 | 7.7 | 0.551 | 0.005 | 0.005 |
+| | Swap-regret | 0.150 | 0.438 | 7.0 | 0.562 | 0.000 | 0.000 |
+
+Uncertainty for the no-regret rows is below 0.001 unless shown. Taker volume is the expected number of uninformed trades per period. Regrets are per period, in rewards scaled by the range of realized profits (3.0–3.4).
+
+**Q-learning dealers collude at every tick size.** Δ is 0.84–0.87, and the best quote averages 1.15–1.25, three to four times the competitive half-spread. The spread is well below the monopoly level of 2.0, but $f$ is flat near its maximum ($f(1.2)$ is 90% of $f(2)$), so the profit gain is close to full collusion. The level hardly moves with the tick: Q-learners quote about 1.2 whether that is 2 ticks or 19.
+
+**No-regret dealers play the most profitable grid Nash equilibrium, and no more.** Hedge and swap-regret end exactly on the upper grid equilibrium at every tick: Δ = 0.82, 0.55, 0.24, 0.15. At the finest tick, swap-regret needs the longer horizon to get there (0.205 at 2M, 0.150 at 10M). Exp3 is slower still, but its excess over the equilibrium shrinks with the horizon (0.282 at 2M, 0.208 at 10M) as its regret falls. None of the external-regret learners comes near the collusive CCEs (up to Δ = 0.73) that its guarantee would permit. As in Section 4, these learners converge to a Nash equilibrium of the stage game, not to an arbitrary point of the CCE set. Unlike Section 4, the dynamics select the *upper* equilibrium at every tick; Exp3 approaches it from above.
+
+**Every session respects its regret-implied bound.** For each session, the empirical distribution of the final window is an ε-CCE (ε-CE) at its measured external (swap) regret. Its joint profit never exceeds the corresponding LP maximum (0 violations in 1,833 sessions, for either bound). Colluding Q-learners carry 3–4% external and 3–6% swap regret per period, enough to make both bounds nearly vacuous (Δ ≤ 0.92–0.99). At the finest tick, the regret levels of the no-regret learners still allow Δ up to about 0.73–0.83 under the ε-CCE bound but only 0.15–0.59 under the ε-CE bound. Swap regret is the much more informative statistic in this market.
+
+### 6.5 Tick size, taker costs, and convergence
+
+The comparison with Cartea, Chang and Penalva depends on the algorithm.
+
+- **Large ticks obstruct competition** for every algorithm: at τ = 1/2, even perfectly converged no-regret learners earn Δ = 0.82, because that is a Nash equilibrium.
+- **Smaller ticks lower taker costs, but only if dealers do not collude.** With no-regret dealers, the half-spread paid by uninformed takers falls from 1.00 to 0.44 as the tick goes from 1/2 to 1/16, and volume rises 32%. With Q-learning dealers, the effective half-spread stays at 1.12–1.20 and volume at about 0.39 at every tick. A tick-size reform that helps takers in a competitive market does nothing against learned collusion.
+- **Smaller ticks slow convergence.** With Calvano's fixed exploration rate, the median Q-learning session converges after 2.4M, 2.5M, and 3.2M periods at τ = 1/2, 1/4, and 1/8, and none of 100 sessions converges within 5M periods at τ = 1/16. Those non-converged sessions still earn Δ = 0.65, so collusion emerges before the strategies settle. With exploration scaled to the grid, all sessions converge, after a median of 0.3M, 0.9M, 6.2M, and 46M periods (by design, this grows roughly as $m^3$). The no-regret learners also slow down: Hedge converges at every tick within 2M periods, but swap-regret and Exp3 at the two finest ticks need 10M or more.
+
+**No odd-tick avoidance.** Christie and Schultz (1994) found Nasdaq dealers quoting only even eighths, which in effect doubled the tick. If learning dealers coordinated on a coarser effective grid, their quotes would avoid odd multiples of the tick. They do not: at τ = 1/8 and 1/16, Q-learning dealers put 51% and 47% of their quotes on odd ticks. Their collusion takes the form of a wide band of spreads (Figure `figures/phase5_spreads.png`), not a coarser grid.
+
+*Figures: `figures/phase5_market_making.png` (profit gain and best quote vs. tick, with the Nash, CE, and CCE benchmarks) and `figures/phase5_spreads.png` (distribution of the best quote at τ = 1/16).*
+
+### 6.6 Summary of Phase 5
+
+1. **Q-learning collusion carries over to market making.** Q-learning dealers learn half-spreads of about 1.2 (competitive: 0.34) and Δ ≈ 0.85 at every tick size, even though their payoffs are random and they learn only from realized trades.
+2. **External versus swap regret matters here.** In quote competition with fine ticks, coarse correlated equilibria allow Δ up to 0.73, while every correlated equilibrium is capped at the best grid Nash equilibrium (0.15). Swap regret is the right audit standard for this market, as Hartline et al. argue in general.
+3. **No-regret dealers do not exploit that slack.** Hedge, Exp3, and swap-regret learners converge to the most profitable grid Nash equilibrium, not to a collusive CCE.
+4. **Tick size matters for competitive dealers, not for colluding ones.** Large ticks support wide spreads as a Nash equilibrium. Shrinking the tick lowers costs for takers under no-regret dealers (half-spread 1.00 → 0.44) but leaves Q-learning collusion untouched, and it slows convergence for every algorithm.
+5. **No Christie–Schultz pattern.** Learning dealers do not avoid odd ticks; collusive spreads are spread across many ticks.
+
+---
+
 ## Reproducibility
 
 ```bash
@@ -354,6 +457,7 @@ python experiments/phase2_sensitivity.py    # Section 3.5 (seed 2021)
 python experiments/phase3_tournament.py     # Sections 4.3-4.5 (seed 2022; ~30 min)
 python experiments/phase3_sensitivity.py    # Section 4.6 (seed 2023)
 python experiments/phase4_commitment.py     # Section 5 (seed 2024; ~6 min)
+python experiments/phase5_market_making.py  # Section 6 (seed 2025; ~2 h, dominated by swap-regret at m = 40)
 ```
 
 Raw learned strategies are saved to `results/*.npz`, and headline numbers to `results/*_summary.json`.
