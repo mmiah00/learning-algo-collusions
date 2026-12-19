@@ -3,8 +3,22 @@
 **Q-learning, no-regret learning, and algorithmic market making in repeated pricing games**
 
 > **Last updated:** December 18, 2026
-> **Status:** Phases 1–6 complete (benchmarks, Calvano replication, no-regret tournament, commitment, market making, collusion detection). Next: Phase 7, the final write-up. See [Next steps](#6-next-steps).
-> **Full write-up:** [paper/findings.md](paper/findings.md), a research-paper-style draft with every table, robustness check, and caveat.
+> **Status:** All seven phases complete: benchmarks, Calvano replication, no-regret tournament, commitment, market making, collusion detection, and the final write-up. See [Next steps](#6-next-steps).
+> **Paper:** [paper/paper.pdf](paper/paper.pdf), 10 pages ([LaTeX source](paper/paper.tex)).
+> **Extended technical report:** [paper/findings.md](paper/findings.md), with every table, robustness check, and caveat.
+> **Notebooks:** [notebooks/](notebooks/), with the headline results from saved outputs plus a fixed-seed quick replication (about 20 s).
+
+---
+
+## Key figures
+
+**Firms would choose the algorithm that colludes.** Each cell is the row algorithm's average profit gain against the column algorithm: 0 is competitive, 1 is joint monopoly. No-regret learners (Hedge, Exp3, swap-regret, FTPL) price competitively against each other. Q-learners collude with each other (Δ = 0.83), and Q-learning is the best response to every rival.
+
+![Algorithm tournament: profit gain of each algorithm against each rival](figures/phase3_tournament.png)
+
+**Q-learners sustain high prices with punishments.** After one firm is forced to cut its price for one period, its rival undercuts in the next period. Both prices then climb back to the collusive level within about 10 periods (averaged over 1,000 sessions).
+
+![Impulse response to a forced one-period price cut](figures/phase2_impulse_response.png)
 
 ---
 
@@ -120,7 +134,7 @@ The continuous values match the paper. **The grid has two pure Nash equilibria**
 
 ### 4.2 Q-learning agents collude, but their strategies are not equilibria (Phase 2)
 
-![Impulse response to a forced one-period price cut](figures/phase2_impulse_response.png)
+The impulse-response figure is shown under [Key figures](#key-figures).
 
 | | Calvano et al. (2020) | This replication |
 |---|---:|---:|
@@ -139,7 +153,7 @@ The continuous values match the paper. **The grid has two pure Nash equilibria**
 
 ### 4.3 No-regret learners don't collude, but firms would choose the algorithm that does (Phase 3)
 
-![Algorithm tournament: profit gain of each algorithm against each rival](figures/phase3_tournament.png)
+The tournament heatmap is shown under [Key figures](#key-figures).
 
 - **Theory.** Every CCE (and CE) of the discretized logit game has Δ ≤ **0.117**, the upper grid Nash equilibrium. Vanishing regret of either kind rules out collusion.
 - **Simulation.** No-regret pairs reach Δ between −0.02 and 0.04. Q-learning pairs collude (0.83), and mixed pairings settle near the upper equilibrium.
@@ -234,9 +248,11 @@ A regulator who sees both firms' prices and knows demand computes each firm's sw
 - [x] **Phase 4, commitment:** Stackelberg commitment against learners; meta-game with commitment
 - [x] **Phase 5, market making:** spreads, tick size, taker costs, convergence, odd-tick clustering
 - [x] **Phase 6, detection:** two-firm vs. single-firm regret audits, ROC against an outcome label, observation-window and demand-misspecification checks
-- [ ] **Phase 7, write-up (next):**
-  - Finish the paper's introduction and discussion, and trim it to 8–12 pages.
-  - Unify the figures, and add a reproducible notebook that regenerates the headline tables from `results/`.
+- [x] **Phase 7, write-up:**
+  - A 10-page LaTeX paper ([paper/paper.pdf](paper/paper.pdf)) covering motivation, theory recap, replication, extensions, detection, and limitations.
+  - The extended technical report ([paper/findings.md](paper/findings.md)), now complete.
+  - Two executed notebooks with fixed seeds.
+  - This README now leads with the tournament heatmap and the impulse-response plot.
 - **Possible extensions:**
   - Cross-play between Q-learning and no-regret dealers in the market-making game.
   - Punishment and impulse-response analysis for colluding dealers.
@@ -256,6 +272,8 @@ A regulator who sees both firms' prices and knows demand computes each firm's sw
 - **nashpy:** meta-game equilibria.
 - **matplotlib:** figures, with a shared style in `src/plotting.py`.
 - **pytest:** 104 tests.
+- **Jupyter** (`nbconvert`, `ipykernel`): executed, reproducible notebooks.
+- **LaTeX** (`pdflatex`, natbib, booktabs): the paper.
 
 **How it is built.**
 - **Environments.** `src/env/` defines each stage game as a dataclass that produces payoff tables on a grid: deterministic for Bertrand, and outcome tables plus probabilities for market making.
@@ -297,7 +315,12 @@ learning-algo-collusions/
 ├── figures/                   # generated figures
 ├── results/                   # per-session results (.npz) and headline numbers (.json)
 ├── tests/                     # 104 tests
-├── paper/findings.md          # full research-paper-style write-up
+├── notebooks/
+│   ├── 01_headline_results.ipynb    # headline tables and figures from results/ (no simulation)
+│   └── 02_quick_replication.ipynb   # small fresh runs of every phase with fixed seeds (~20 s)
+├── paper/
+│   ├── paper.tex, paper.pdf   # 10-page paper
+│   └── findings.md            # extended technical report
 └── README.md
 ```
 
@@ -318,6 +341,12 @@ python experiments/phase6_detection.py       # regret audit over all sessions (~
 ```
 
 All experiments use fixed seeds and reproduce exactly. Every simulation script accepts `--plot-only`.
+
+```bash
+pip install -e ".[notebooks]"                # Jupyter, for the notebooks
+jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
+cd paper && pdflatex paper && pdflatex paper # rebuild the paper (figures come from ../figures)
+```
 
 ---
 
