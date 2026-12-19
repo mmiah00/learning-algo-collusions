@@ -6,7 +6,7 @@
 
 ## Abstract
 
-*(To be finalized when all phases are complete.)* We replicate the central result of Calvano, Calzolari, Denicolò and Pastorello (2020): two independent Q-learning agents that set prices in a repeated logit-demand duopoly learn supra-competitive prices and sustain them with punishments. Over 1,000 sessions at the paper's baseline, the average profit gain is Δ = 0.847 (paper: 0.849). We also reproduce the paper's cycle frequencies, deviation statistics, impulse responses, sensitivity results, and equilibrium-check statistics. We show that the paper's equilibrium test is a one-shot deviation check: under an exact best-response test, only 0.2% of sessions are Nash equilibria of the repeated game, and an informed rival could raise its discounted profit by 16% on average. We then replace Q-learning with no-regret learners (Hedge, Exp3, a Blum–Mansour no-swap-regret learner, and FTPL). Linear programming shows that every coarse correlated equilibrium of the discretized game has a profit gain of at most 0.117, so vanishing regret of either kind rules out collusion on average. In a tournament of all algorithm pairings, no-regret learners price competitively against each other and against Q-learning (Δ ≤ 0.12), and no session violates the regret-implied bound. Q-learning pairs collude while carrying about 7% per-period regret. Yet in the meta-game where firms choose their algorithm, Q-learning is a dominant strategy, and the unique equilibrium is collusive (Δ = 0.83). Finally, a firm that commits to a fixed price distribution against a no-regret learner (the Stackelberg LP solution) produces supra-competitive prices without threats: the learner earns Δ ≈ 0.80 and the committer 0.10–0.19. The committer carries regret comparable to a colluding Q-learner, and the learner carries almost none. Adding commitment to the menu makes committing the best response to every no-regret rival, and all equilibria of the expanded meta-game remain supra-competitive. In a market-making version of the game, where two dealers compete on quoted spreads with adverse selection, Q-learning dealers again collude (Δ ≈ 0.85 at every tick size). Here, unlike in logit Bertrand, external regret no longer rules out collusion: with fine ticks some coarse correlated equilibrium has Δ = 0.73, while every correlated equilibrium is capped at the best grid Nash equilibrium. No-regret dealers converge to that equilibrium, whose profit gain falls from 0.82 to 0.15 as the tick shrinks from 1/2 to 1/16. Smaller ticks lower taker costs under competitive dealers but not under colluding ones.
+*(To be finalized when all phases are complete.)* We replicate the central result of Calvano, Calzolari, Denicolò and Pastorello (2020): two independent Q-learning agents that set prices in a repeated logit-demand duopoly learn supra-competitive prices and sustain them with punishments. Over 1,000 sessions at the paper's baseline, the average profit gain is Δ = 0.847 (paper: 0.849). We also reproduce the paper's cycle frequencies, deviation statistics, impulse responses, sensitivity results, and equilibrium-check statistics. We show that the paper's equilibrium test is a one-shot deviation check: under an exact best-response test, only 0.2% of sessions are Nash equilibria of the repeated game, and an informed rival could raise its discounted profit by 16% on average. We then replace Q-learning with no-regret learners (Hedge, Exp3, a Blum–Mansour no-swap-regret learner, and FTPL). Linear programming shows that every coarse correlated equilibrium of the discretized game has a profit gain of at most 0.117, so vanishing regret of either kind rules out collusion on average. In a tournament of all algorithm pairings, no-regret learners price competitively against each other and against Q-learning (Δ ≤ 0.12), and no session violates the regret-implied bound. Q-learning pairs collude while carrying about 7% per-period regret. Yet in the meta-game where firms choose their algorithm, Q-learning is a dominant strategy, and the unique equilibrium is collusive (Δ = 0.83). Finally, a firm that commits to a fixed price distribution against a no-regret learner (the Stackelberg LP solution) produces supra-competitive prices without threats: the learner earns Δ ≈ 0.80 and the committer 0.10–0.19. The committer carries regret comparable to a colluding Q-learner, and the learner carries almost none. Adding commitment to the menu makes committing the best response to every no-regret rival, and all equilibria of the expanded meta-game remain supra-competitive. In a market-making version of the game, where two dealers compete on quoted spreads with adverse selection, Q-learning dealers again collude (Δ ≈ 0.85 at every tick size). Here, unlike in logit Bertrand, external regret no longer rules out collusion: with fine ticks some coarse correlated equilibrium has Δ = 0.73, while every correlated equilibrium is capped at the best grid Nash equilibrium. No-regret dealers converge to that equilibrium, whose profit gain falls from 0.82 to 0.15 as the tick shrinks from 1/2 to 1/16. Smaller ticks lower taker costs under competitive dealers but not under colluding ones. Finally, a regulator who computes both firms' swap regret from observed prices detects collusive outcomes with AUC 0.998 in Bertrand and 0.96 in market making. Auditing only one firm fails against commitment, and the test is sensitive to errors in the regulator's demand model.
 
 ## 1. Introduction
 
@@ -448,6 +448,86 @@ The comparison with Cartea, Chang and Penalva depends on the algorithm.
 
 ---
 
+## 7. Detecting Collusion from Measured Regret
+
+### 7.1 The regulator's test
+
+A regulator observes both firms' prices over a window and knows the demand model, so it can compute what each firm would have earned at every other price. Following Hartline, Long and Zhang (2024), it computes each firm's per-period **swap regret**: how much the firm could have gained by replacing each price it charged with the best alternative, given the rival's actual prices. It flags the market if the larger of the two firms' regrets exceeds a threshold. Regret is reported as a share of per-firm monopoly profit. The headline threshold is 0.01, i.e., 1% of monopoly profit per period.
+
+Regret over a window depends on play only through the window's joint distribution of price pairs. Writing $J_i[a, r]$ for the share of periods in which firm $i$ charged $a$ and its rival charged $r$, and $M_i[a, b] = \sum_r J_i[a, r]\, u_i(b, r)$:
+$$\text{ext}_i = \max_b \sum_a M_i[a, b] - \sum_a M_i[a, a], \qquad \text{swap}_i = \sum_a \max_b M_i[a, b] - \sum_a M_i[a, a].$$
+So the test can be recomputed under any payoff model, including a misspecified one, without re-simulating. This formula matches the simulation kernel's own regret measurement to within $10^{-10}$.
+
+**What "collusive" means.** The test checks *conduct* (are firms best-responding?), but what regulators care about is *outcomes*. We label a session's outcome collusive if its average profit gain exceeds the largest gain any correlated equilibrium can deliver, plus a margin of 0.05. That is, the outcome could not have arisen from play in which both firms have zero swap regret. The cutoffs are Δ > 0.167 in Bertrand and Δ > 0.874, 0.605, 0.288, 0.200 in market making at ticks 1/2 to 1/16. Theory links the two notions: a session's gain can never exceed the ε-CE frontier at its measured swap regret. We confirmed this exactly by LP for 600 randomly chosen sessions (0 violations). So any session whose gain is far above the zero-regret frontier *must* show regret. The empirical questions are how large that regret is relative to a practical threshold, and how often competitive firms exceed it.
+
+### 7.2 Data
+
+We assembled 6,733 sessions from every earlier experiment, each reproduced exactly from its seed. The Phase 3 and Phase 4 re-runs match the saved results.
+
+| Source | Sessions | Description |
+|---|---:|---|
+| Phase 2 | 1,000 | Converged Q-learning strategies at the Calvano baseline (δ = 0.95); play along the limit cycle |
+| New | 1,000 | Converged Q-learning at δ ∈ {0, 0.25, 0.5, 0.75, 0.9}, spanning competitive to collusive |
+| Phase 3 | 1,500 | Tournament: all 15 pairings of Q-learning, Hedge, Exp3, swap-regret, FTPL; final 10% of play |
+| Phase 4 | 1,000 | Each learner against an exact or robust commitment |
+| Phase 5 | 2,233 | Market making, all algorithms and ticks, including robustness runs |
+
+Of these, 3,833 are labeled collusive.
+
+### 7.3 Results
+
+*Figures: `figures/phase6_regret_vs_gain.png` (each session's gain against its measured regret, with the ε-CE and ε-CCE frontiers) and `figures/phase6_roc.png` (ROC curves and misspecification).*
+
+**Table 10. Detection performance (threshold = 1% of monopoly profit per period).**
+
+| Statistic | Bertrand AUC | Bertrand TPR / FPR | Market making AUC | Market making TPR / FPR |
+|---|---:|---:|---:|---:|
+| Larger of the two firms' swap regret | 0.998 | 0.95 / 0.02 | 0.960 | 1.00 / 0.22 |
+| Larger of the two firms' external regret | 0.998 | 0.94 / 0.01 | 0.957 | 1.00 / 0.22 |
+| One firm's swap regret (chosen at random) | 0.861 | 0.72 / 0.01 | 0.962 | 1.00 / 0.19 |
+| Smaller of the two swap regrets | 0.784 | 0.53 / 0.00 | 0.965 | 1.00 / 0.17 |
+
+In Bertrand, moving the threshold to 0.005 gives TPR 0.99 / FPR 0.04, and 0.02 gives 0.89 / 0.001. In market making, 0.02 gives 1.00 / 0.13.
+
+**Regret identifies algorithmic collusion almost perfectly.** Every Q-learning pair at δ ≥ 0.9 in Bertrand, and every Q-learning pair in market making at ticks of 1/4 and finer, is flagged. Colluding Q-learners carry 11% of monopoly profit per period in regret in Bertrand and 39–80% in market making, where per-trade stakes are large relative to per-firm profit. Every no-regret pair in Bertrand is cleared. The two kinds of session are separated by more than an order of magnitude in regret (Figure: `phase6_regret_vs_gain.png`, panel A).
+
+**The test must audit both firms.** Auditing one firm at random loses a quarter of detections in Bertrand (AUC 0.86). The commitment sessions show why: the firm running a learning algorithm has essentially no regret (≤ 0.04% of monopoly profit), so an audit of that firm alone clears all 1,000 commitment sessions. The committer carries 7.5% regret, and the two-firm test flags every one. This is the regulatory counterpart of Section 5.4. A rule that certifies a firm's *own* algorithm as low-regret cannot rule out supra-competitive prices; the regulator must look at the market.
+
+**External regret works as well as swap regret on these data.** The two statistics have the same AUC in both environments. This is not a contradiction of Section 6.2. External regret is a weaker guarantee in market making in principle, but none of our learners exploits the gap: sessions either sit at a Nash equilibrium with near-zero regret of both kinds, or carry large regret of both kinds. The theoretical advantage of swap regret is a safeguard against algorithms designed to steer toward collusive CCEs, which none of ours does.
+
+**Where the test errs.**
+- **Missed outcomes are borderline cases.** All 140 missed collusive outcomes in Bertrand are converged Q-learners with low discount factors (δ ≤ 0.75), at Δ between 0.17 and 0.31 (median 0.22), just above the label cutoff. Their regret is below but close to the threshold, and the frontier says such modest gains need only 0.3–0.5% regret. All 26 Bertrand false positives come from the same group.
+- **False positives in market making come from slow convergence and from collusive conduct without collusive outcomes.** 179 of the 273 false positives are Exp3 dealers still converging: they sit at or near the Nash equilibrium, but their regret (about 1.2% at tick 1/4) is just above the threshold. Another 82 are Q-learning dealers at the coarsest tick. They play punishment strategies with regret near 40% of monopoly profit, but the tick-1/2 Nash equilibrium already gives Δ = 0.82, so their outcome (0.85) is not labeled collusive. These "false" positives correctly identify firms that are not best-responding. Conduct and outcome tests disagree exactly where market design, not learning, keeps prices high.
+
+**The test needs little data once play has settled.** On 160 recorded Bertrand sessions (8 pairings × 20), the test classified every session correctly from as few as 100 observed periods, the same as with 100,000. Converged play is nearly deterministic (limit cycles, pure Nash equilibria, a fixed commitment), so regret over a short window equals its long-run value. The data requirement is driven by convergence, not by the window length.
+
+**The test is only as good as the regulator's demand model.** We recomputed every session's regret under a misspecified model.
+
+| Regulator's model | AUC | TPR | FPR |
+|---|---:|---:|---:|
+| Bertrand, correct | 0.998 | 0.95 | 0.02 |
+| Logit μ −20% | 0.999 | 1.00 | 0.56 |
+| Logit μ +20% | 0.911 | 0.87 | 0.02 |
+| Marginal cost −10% | 0.999 | 1.00 | 0.57 |
+| Marginal cost +10% | 0.877 | 0.86 | 0.22 |
+| Market making, correct | 0.960 | 1.00 | 0.22 |
+| Informed share 0.2 (true 0.3) | 0.965 | 1.00 | 0.72 |
+| Informed share 0.4 | 0.947 | 1.00 | 0.42 |
+| Liquidity κ −20% | 0.960 | 1.00 | 0.20 |
+| Liquidity κ +20% | 0.960 | 1.00 | 0.23 |
+
+The ranking of sessions survives misspecification well (AUC 0.88–0.999), but the threshold does not. A regulator who believes demand is less differentiated, or costs lower, than they are thinks competitive firms are leaving money on the table by not undercutting, and flags more than half of them. An error in the other direction hides some collusion. In market making, misjudging the share of informed traders shifts the competitive spread itself, and false positives rise to 42–72%. A regret audit therefore needs a well-estimated demand model, or a threshold calibrated on markets known to be competitive.
+
+### 7.4 Summary of Phase 6
+
+1. **Two-firm regret audits detect algorithmic collusion reliably.** With the true demand model, the larger of the two firms' swap regret separates collusive from competitive outcomes with AUC 0.998 in Bertrand and 0.96 in market making. Colluding Q-learners carry regret one to two orders of magnitude above competitive learners.
+2. **Single-firm audits fail against commitment.** A learner facing a committed rival has no regret while prices stay high. Only the committer reveals the outcome.
+3. **External regret suffices for these algorithms.** Swap regret's extra power matters only against algorithms that steer toward collusive coarse correlated equilibria.
+4. **Errors are concentrated in borderline outcomes and slow learners.** Missed cases are modestly supra-competitive myopic Q-learners. False positives are learners that have not finished converging, or firms whose collusive conduct barely raises prices above a tick-induced Nash equilibrium.
+5. **Model misspecification is the main practical risk.** A 10–20% error in demand or cost parameters leaves the ranking intact but can push false positive rates above 50% at a fixed threshold.
+
+---
+
 ## Reproducibility
 
 ```bash
@@ -458,6 +538,7 @@ python experiments/phase3_tournament.py     # Sections 4.3-4.5 (seed 2022; ~30 m
 python experiments/phase3_sensitivity.py    # Section 4.6 (seed 2023)
 python experiments/phase4_commitment.py     # Section 5 (seed 2024; ~6 min)
 python experiments/phase5_market_making.py  # Section 6 (seed 2025; ~2 h, dominated by swap-regret at m = 40)
+python experiments/phase6_detection.py      # Section 7 (re-runs Phases 3-4 from their seeds; ~35 min)
 ```
 
 Raw learned strategies are saved to `results/*.npz`, and headline numbers to `results/*_summary.json`.

@@ -3,7 +3,7 @@
 **Q-learning, no-regret learning, and algorithmic market making in repeated pricing games**
 
 > **Last updated:** December 18, 2026
-> **Status:** Phases 1–5 complete (benchmarks, Calvano replication, no-regret tournament, commitment, market making). Next: Phase 6, collusion detection. See [Next steps](#6-next-steps).
+> **Status:** Phases 1–6 complete (benchmarks, Calvano replication, no-regret tournament, commitment, market making, collusion detection). Next: Phase 7, the final write-up. See [Next steps](#6-next-steps).
 > **Full write-up:** [paper/findings.md](paper/findings.md), a research-paper-style draft with every table, robustness check, and caveat.
 
 ---
@@ -15,6 +15,8 @@ When competing firms hand pricing to self-learning algorithms, can those algorit
 Swapping in no-regret learners (Hedge, Exp3, swap-regret, FTPL) eliminates collusion. Theory predicts this: every coarse correlated equilibrium of the game is near-competitive. Yet when firms choose their algorithm, Q-learning is a dominant strategy. A firm that *commits* to a fixed price distribution produces supra-competitive prices against any no-regret learner, with no threats at all.
 
 Finally, we recast the game as two market makers quoting spreads. Q-learning dealers again collude (Δ ≈ 0.85) at every tick size. Here external regret no longer rules out collusion, but swap regret still does. No-regret dealers settle on the most profitable Nash equilibrium, whose spread shrinks with the tick.
+
+Last, we take the regulator's view. Computing both firms' swap regret from observed prices detects collusive outcomes almost perfectly (AUC 0.998 in Bertrand, 0.96 in market making). But auditing only one firm fails against commitment, and a 10–20% error in the regulator's demand model can push false positives above 50%.
 
 ---
 
@@ -44,7 +46,7 @@ This project connects these threads to course theory (correlated equilibria, no-
 | 2 | **Regret type.** Does the kind of regret guarantee (external vs. swap) decide whether collusion emerges? | **In logit Bertrand, no.** Every CCE is near-competitive, so any vanishing-regret learner prices competitively. **In market making, yes**: external regret permits collusive outcomes (in theory), swap regret does not. |
 | 3 | **Commitment.** Can commitment against a no-regret learner produce high prices without threats? | **Yes.** A fixed price distribution against any no-regret learner makes both firms beat Nash (learner Δ ≈ 0.80, committer 0.10–0.19). |
 | 4 | **Market making.** Do learning market makers sustain wide spreads, and how does tick size matter? | **Q-learners collude at every tick.** No-regret dealers play the best grid Nash equilibrium. Large ticks keep spreads wide, and small ticks help takers only when dealers don't collude. |
-| 5 | **Detection.** Can a regulator who sees only prices separate collusive from competitive pairs using measured regret? | *Phase 6 (next).* |
+| 5 | **Detection.** Can a regulator who sees only prices separate collusive from competitive pairs using measured regret? | **Yes, if it audits both firms and knows demand.** Two-firm swap regret flags 95–100% of collusive outcomes with few false alarms, from as little as 100 periods of settled play. Single-firm audits miss commitment, and a misspecified demand model breaks the threshold. |
 
 ### Pivots made during the project
 
@@ -53,6 +55,7 @@ This project connects these threads to course theory (correlated equilibria, no-
 3. **From "do they collude?" to "which algorithm would firms choose?" (Phase 3).** We added FTPL and an algorithm-choice meta-game. That revealed Q-learning as a dominant strategy even though no-regret learners don't collude.
 4. **Commitment modeled as a fixed distribution (Phase 4).** Instead of modeling the optimizer's full dynamic response to a learner, we restricted the optimizer to a fixed price distribution, which cannot threaten by construction. We solved its best commitment exactly with a Stackelberg LP. Learners split between tied prices at exact indifference, so we added a robustness margin.
 5. **Market-making design (Phase 5).** Random payoffs (informed vs. uninformed takers) required generalizing the simulation kernel to outcome tables. Q-learning's exploration rate had to be scaled with the grid size (∝ m⁻³), because with Calvano's fixed rate no session converged at the finest tick.
+6. **What counts as collusion (Phase 6).** A fixed profit-gain cutoff would call large-tick markets collusive even though their high spreads are a Nash equilibrium. We instead label an outcome collusive only if no correlated equilibrium could produce it, and judge the regret test against that label. We also broadened the planned swap-regret classifier into a comparison of audit designs (two firms vs. one, swap vs. external regret) and added the regulator's demand-model error, which turned out to matter most.
 
 ---
 
@@ -87,6 +90,7 @@ Rewards are scaled to [0, 1] so that regret bounds apply. Regret (external and s
 - **Exact best responses** to learned Q-learning strategies (policy iteration), which measure exploitability.
 - **Stackelberg commitment LPs** (Conitzer & Sandholm multiple-LP method) for the optimal fixed distribution against a best-responding learner.
 - **Meta-game Nash equilibria** over algorithms (`nashpy`).
+- **Regret audits.** A regulator's regret statistics depend on play only through the joint distribution of price pairs, so they can be recomputed under any (including misspecified) demand model. ROC curves are measured against an outcome label: average profit gain above every correlated equilibrium, plus 0.05.
 
 ### 3.4 Experiments
 
@@ -97,6 +101,7 @@ Rewards are scaled to [0, 1] so that regret bounds apply. Regret (external and s
 | 3 | Tournament: 5 algorithms × 5, 2M periods; meta-game; learning-rate and horizon robustness | 1,500 sessions + robustness sweeps |
 | 4 | Commitment LPs; Commit vs. each learner; meta-game with Commit | 1,000 sessions |
 | 5 | Market making: 4 algorithms × 4 tick sizes (self-play), Q-learning exploration robustness, 10M-period horizon check | 2,233 sessions, up to 95M periods each |
+| 6 | Regret audit on every session above (Phases 3–4 re-run from their seeds), plus a δ sweep; ROC; observation-window and demand-misspecification checks | 6,733 sessions + 160 recorded |
 
 ---
 
@@ -176,6 +181,29 @@ The continuous values match the paper. **The grid has two pure Nash equilibria**
 - **No Christie–Schultz pattern.** Colluding Q-learners do not avoid odd ticks (47–51% of quotes on odd ticks); their collusion is a wide band of spreads, not a coarser grid. Distribution figure: [figures/phase5_spreads.png](figures/phase5_spreads.png).
 - **Regret bounds hold.** Across all 1,833 market-making sessions checked, play never violates its ε-CCE or ε-CE bound.
 
+### 4.6 Detecting collusion from measured regret (Phase 6)
+
+![Each session's profit gain against the larger of the two firms' swap regret](figures/phase6_regret_vs_gain.png)
+
+A regulator who sees both firms' prices and knows demand computes each firm's swap regret and flags the market if the larger one exceeds 1% of monopoly profit per period. We applied this test to all 6,733 sessions from Phases 2–5, labeling an outcome collusive if its profit gain exceeds what any correlated equilibrium allows (by 0.05).
+
+| Audit statistic | Bertrand AUC | TPR / FPR | Market making AUC | TPR / FPR |
+|---|---:|---:|---:|---:|
+| Larger of the two firms' swap regret | **0.998** | 0.95 / 0.02 | **0.960** | 1.00 / 0.22 |
+| Larger of the two firms' external regret | 0.998 | 0.94 / 0.01 | 0.957 | 1.00 / 0.22 |
+| One firm's swap regret (chosen at random) | 0.861 | 0.72 / 0.01 | 0.962 | 1.00 / 0.19 |
+
+- **Regret separates collusion from competition by orders of magnitude.** Colluding Q-learners carry regret of 11% of monopoly profit per period (39–80% in market making), while no-regret learners in Bertrand stay below 0.3%. No session's profit exceeds what its measured regret allows (0 violations in 600 exact LP checks).
+- **Audit both firms.** In every commitment session the learning firm has essentially zero regret, so a single-firm audit clears it. The committer carries 7.5% regret, and the two-firm test flags all 1,000.
+- **External regret does as well as swap regret here.** None of our algorithms steers toward the collusive coarse correlated equilibria that only swap regret rules out.
+- **Errors are borderline cases.**
+  - All missed collusion comes from myopic Q-learners at Δ ≈ 0.17–0.31.
+  - In market making, false alarms come from Exp3 dealers that are still converging (179 of 273).
+  - Another 82 false alarms are Q-learners at the coarsest tick. They use punishment strategies, but the tick-size Nash equilibrium already gives high spreads, so their outcome isn't labeled collusive.
+- **Little data, but the right model.** Once play has settled, 100 observed periods classify as well as 100,000. But if the regulator's demand model is off by 10–20% (differentiation, costs, the informed-trader share), the ranking survives (AUC 0.88–0.999) while false positives at a fixed threshold rise to 20–72%.
+
+![ROC curves and the effect of a misspecified demand model](figures/phase6_roc.png)
+
 ---
 
 ## 5. Discussion and limitations
@@ -185,12 +213,14 @@ The continuous values match the paper. **The grid has two pure Nash equilibria**
 - **Guarantees don't decide which algorithm firms deploy.** No-regret algorithms are competitive in self-play, but they don't win the algorithm-choice game: firms prefer Q-learning or commitment, both of which lead to high prices.
 - **The right audit statistic depends on the market.** In logit Bertrand, external and swap regret are equally informative. In dealer markets, which behave like auctions, only swap regret rules out collusive outcomes.
 - **Market design is no substitute for an audit.** Tick-size reform lowers costs only when dealers are already competitive.
+- **A regret audit works, with caveats.** It must cover both firms (commitment fools single-firm audits), and its threshold is only as reliable as the regulator's demand model.
 
 **Limitations.**
 - **Learning design drives results.** Exploration and learning rates matter, so sensitivity analyses are reported with every headline number.
 - **Discretization** creates extra equilibria. Grid and continuous benchmarks are reported side by side.
 - **"Collusion" has several mechanisms:** threats (Q-learning), commitment (Phase 4), or discretization (large ticks). Each result states which one it shows.
 - **Simulations show what *can* happen, not what real firms do.** The market-making model is stylized (one taker per period, a single informed-trade size).
+- **The detection test assumes the regulator observes settled play and both firms' prices.** It does not model firms that game the audit, for example algorithms designed to keep measured regret low while steering toward collusive coarse correlated equilibria.
 
 ---
 
@@ -203,14 +233,16 @@ The continuous values match the paper. **The grid has two pure Nash equilibria**
 - [x] **Phase 3, no-regret tournament:** Hedge, Exp3, swap-regret, FTPL; CCE/CE bounds; meta-game
 - [x] **Phase 4, commitment:** Stackelberg commitment against learners; meta-game with commitment
 - [x] **Phase 5, market making:** spreads, tick size, taker costs, convergence, odd-tick clustering
-- [ ] **Phase 6, detection (next):** a regulator's test using each firm's empirical external and swap regret computed from observed prices.
-  - Label sessions from Phases 3–5 as collusive or competitive and measure separation with ROC curves.
-  - Document failure cases: the commitment experiments, where the learning firm has near-zero regret while prices stay high, and market making, where the external-regret bound is loose.
-- [ ] **Phase 7, write-up:** finish the paper's introduction and discussion, trim it to 8–12 pages, and add reproducible notebooks.
+- [x] **Phase 6, detection:** two-firm vs. single-firm regret audits, ROC against an outcome label, observation-window and demand-misspecification checks
+- [ ] **Phase 7, write-up (next):**
+  - Finish the paper's introduction and discussion, and trim it to 8–12 pages.
+  - Unify the figures, and add a reproducible notebook that regenerates the headline tables from `results/`.
 - **Possible extensions:**
   - Cross-play between Q-learning and no-regret dealers in the market-making game.
   - Punishment and impulse-response analysis for colluding dealers.
   - A faster swap-regret kernel; the 40-quote grid dominates Phase 5 runtime.
+  - An adversarial audit: algorithms that minimize measured regret while steering toward collusive CCEs, to test when swap regret's extra power matters.
+  - Threshold calibration under an *estimated* demand model.
 
 ---
 
@@ -223,7 +255,7 @@ The continuous values match the paper. **The grid has two pure Nash equilibria**
 - **Numba:** compiled, parallel simulation kernels.
 - **nashpy:** meta-game equilibria.
 - **matplotlib:** figures, with a shared style in `src/plotting.py`.
-- **pytest:** 96 tests.
+- **pytest:** 104 tests.
 
 **How it is built.**
 - **Environments.** `src/env/` defines each stage game as a dataclass that produces payoff tables on a grid: deterministic for Bertrand, and outcome tables plus probabilities for market making.
@@ -235,6 +267,7 @@ The continuous values match the paper. **The grid has two pure Nash equilibria**
   - `equilibria.py`: ε-CCE/CE LPs.
   - `commitment.py`: Stackelberg LPs.
   - `tournament.py`: batch runner, cross-play matrices, and the meta-game.
+  - `detection.py`: regret computed from the joint distribution of play, regret-implied frontiers, and ROC.
 - **Experiments.** Each script in `experiments/` saves raw per-session results (`results/*.npz`), headline numbers (`results/*_summary.json`), and figures. `--plot-only` regenerates the summaries and figures from saved results.
 - **Tests.** The tests check benchmarks against the paper and compiled kernels against plain-Python reference implementations, including Q-learning on random payoffs. They also check regret measurement against NumPy recomputation, LP properties, and that parallel runs match serial ones.
 
@@ -259,11 +292,11 @@ learning-algo-collusions/
 │   ├── commitment.py          # Stackelberg commitment LPs
 │   ├── tournament.py          # batch runner, cross-play matrix, meta-game Nash
 │   ├── plotting.py            # shared figure style
-│   └── detection.py           # swap-regret classifier, ROC  (Phase 6, not yet built)
-├── experiments/               # one script per phase (phase1_…, phase2_…, …, phase5_market_making.py)
+│   └── detection.py           # regulator's regret audit: regret from joint play, frontiers, ROC
+├── experiments/               # one script per phase (phase1_…, phase2_…, …, phase6_detection.py)
 ├── figures/                   # generated figures
 ├── results/                   # per-session results (.npz) and headline numbers (.json)
-├── tests/                     # 96 tests
+├── tests/                     # 104 tests
 ├── paper/findings.md          # full research-paper-style write-up
 └── README.md
 ```
@@ -273,7 +306,7 @@ learning-algo-collusions/
 ```bash
 uv venv && source .venv/bin/activate        # or: python -m venv .venv
 pip install -e ".[dev]"
-pytest                                       # 96 tests (~10 s)
+pytest                                       # 104 tests (~10 s)
 python experiments/phase1_benchmarks.py      # benchmark tables + figure
 python experiments/phase2_baseline.py        # 1,000-session replication (~30 s)
 python experiments/phase2_sensitivity.py     # α × β grid and δ sweep (~7 min on 16 cores)
@@ -281,6 +314,7 @@ python experiments/phase3_tournament.py      # algorithm tournament (~15–30 mi
 python experiments/phase3_sensitivity.py     # learning-rate and horizon robustness (~15–30 min)
 python experiments/phase4_commitment.py      # commitment LPs, simulations, meta-game (~6 min)
 python experiments/phase5_market_making.py   # market making across tick sizes (~2 h)
+python experiments/phase6_detection.py       # regret audit over all sessions (~35 min; re-runs Phases 3–4)
 ```
 
 All experiments use fixed seeds and reproduce exactly. Every simulation script accepts `--plot-only`.

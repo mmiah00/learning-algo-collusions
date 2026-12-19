@@ -1,0 +1,983 @@
+{
+  "label_rule": "average profit gain > max over correlated equilibria + 0.05",
+  "regret_units": "per-period regret as a share of per-firm monopoly profit",
+  "headline_threshold": 0.01,
+  "ce_max_gain": {
+    "Bertrand": 0.116578601299103,
+    "MM|0.0625": 0.15014388554272798,
+    "MM|0.125": 0.23800552253255666,
+    "MM|0.25": 0.5549699932267773,
+    "MM|0.5": 0.824360635350064
+  },
+  "sessions": {
+    "total": 6733,
+    "bertrand": 4500,
+    "market_making": 2233,
+    "labeled_collusive": 3833
+  },
+  "roc": {
+    "Bertrand": {
+      "pair max swap regret": {
+        "auc": 0.9979801617019847,
+        "at_0.005": {
+          "tpr": 0.9866806869961444,
+          "fpr": 0.041287188828172436,
+          "n_pos": 2853,
+          "n_neg": 1647
+        },
+        "at_0.01": {
+          "tpr": 0.9509288468279005,
+          "fpr": 0.015786278081360048,
+          "n_pos": 2853,
+          "n_neg": 1647
+        },
+        "at_0.02": {
+          "tpr": 0.8860848229933403,
+          "fpr": 0.0012143290831815423,
+          "n_pos": 2853,
+          "n_neg": 1647
+        }
+      },
+      "pair max external regret": {
+        "auc": 0.9979231269676185,
+        "at_0.005": {
+          "tpr": 0.9842271293375394,
+          "fpr": 0.03764420157862781,
+          "n_pos": 2853,
+          "n_neg": 1647
+        },
+        "at_0.01": {
+          "tpr": 0.9428671573781984,
+          "fpr": 0.01153612629022465,
+          "n_pos": 2853,
+          "n_neg": 1647
+        },
+        "at_0.02": {
+          "tpr": 0.879074658254469,
+          "fpr": 0.0006071645415907711,
+          "n_pos": 2853,
+          "n_neg": 1647
+        }
+      },
+      "one firm's swap regret (random)": {
+        "auc": 0.860666059289309,
+        "at_0.005": {
+          "tpr": 0.7672625306694707,
+          "fpr": 0.024286581663630843,
+          "n_pos": 2853,
+          "n_neg": 1647
+        },
+        "at_0.01": {
+          "tpr": 0.7234490010515248,
+          "fpr": 0.007285974499089253,
+          "n_pos": 2853,
+          "n_neg": 1647
+        },
+        "at_0.02": {
+          "tpr": 0.6635120925341745,
+          "fpr": 0.0006071645415907711,
+          "n_pos": 2853,
+          "n_neg": 1647
+        }
+      },
+      "lower of the two swap regrets": {
+        "auc": 0.7842057838753868,
+        "at_0.005": {
+          "tpr": 0.5867507886435331,
+          "fpr": 0.013357619914996965,
+          "n_pos": 2853,
+          "n_neg": 1647
+        },
+        "at_0.01": {
+          "tpr": 0.5313704872064493,
+          "fpr": 0.0018214936247723133,
+          "n_pos": 2853,
+          "n_neg": 1647
+        },
+        "at_0.02": {
+          "tpr": 0.47563967753242203,
+          "fpr": 0.0,
+          "n_pos": 2853,
+          "n_neg": 1647
+        }
+      }
+    },
+    "Market making": {
+      "pair max swap regret": {
+        "auc": 0.9601234588009186,
+        "at_0.005": {
+          "tpr": 1.0,
+          "fpr": 0.2817238627294493,
+          "n_pos": 980,
+          "n_neg": 1253
+        },
+        "at_0.01": {
+          "tpr": 1.0,
+          "fpr": 0.21787709497206703,
+          "n_pos": 980,
+          "n_neg": 1253
+        },
+        "at_0.02": {
+          "tpr": 1.0,
+          "fpr": 0.12689545091779728,
+          "n_pos": 980,
+          "n_neg": 1253
+        }
+      },
+      "pair max external regret": {
+        "auc": 0.956806521491278,
+        "at_0.005": {
+          "tpr": 1.0,
+          "fpr": 0.2817238627294493,
+          "n_pos": 980,
+          "n_neg": 1253
+        },
+        "at_0.01": {
+          "tpr": 1.0,
+          "fpr": 0.21787709497206703,
+          "n_pos": 980,
+          "n_neg": 1253
+        },
+        "at_0.02": {
+          "tpr": 1.0,
+          "fpr": 0.12689545091779728,
+          "n_pos": 980,
+          "n_neg": 1253
+        }
+      },
+      "one firm's swap regret (random)": {
+        "auc": 0.9618124664071536,
+        "at_0.005": {
+          "tpr": 1.0,
+          "fpr": 0.26177174780526735,
+          "n_pos": 980,
+          "n_neg": 1253
+        },
+        "at_0.01": {
+          "tpr": 1.0,
+          "fpr": 0.19393455706304868,
+          "n_pos": 980,
+          "n_neg": 1253
+        },
+        "at_0.02": {
+          "tpr": 0.9989795918367347,
+          "fpr": 0.12051077414205906,
+          "n_pos": 980,
+          "n_neg": 1253
+        }
+      },
+      "lower of the two swap regrets": {
+        "auc": 0.9654421225792791,
+        "at_0.005": {
+          "tpr": 1.0,
+          "fpr": 0.24740622505985635,
+          "n_pos": 980,
+          "n_neg": 1253
+        },
+        "at_0.01": {
+          "tpr": 1.0,
+          "fpr": 0.174780526735834,
+          "n_pos": 980,
+          "n_neg": 1253
+        },
+        "at_0.02": {
+          "tpr": 0.996938775510204,
+          "fpr": 0.11652035115722266,
+          "n_pos": 980,
+          "n_neg": 1253
+        }
+      }
+    },
+    "Pooled": {
+      "pair max swap regret": {
+        "auc": 0.9608449310434789,
+        "at_0.005": {
+          "tpr": 0.990086094442995,
+          "fpr": 0.14517241379310344,
+          "n_pos": 3833,
+          "n_neg": 2900
+        },
+        "at_0.01": {
+          "tpr": 0.9634750847899818,
+          "fpr": 0.10310344827586207,
+          "n_pos": 3833,
+          "n_neg": 2900
+        },
+        "at_0.02": {
+          "tpr": 0.9152100182624576,
+          "fpr": 0.05551724137931034,
+          "n_pos": 3833,
+          "n_neg": 2900
+        }
+      },
+      "pair max external regret": {
+        "auc": 0.9600745791987909,
+        "at_0.005": {
+          "tpr": 0.9882598486824942,
+          "fpr": 0.14310344827586208,
+          "n_pos": 3833,
+          "n_neg": 2900
+        },
+        "at_0.01": {
+          "tpr": 0.9574745630054787,
+          "fpr": 0.1006896551724138,
+          "n_pos": 3833,
+          "n_neg": 2900
+        },
+        "at_0.02": {
+          "tpr": 0.909992173232455,
+          "fpr": 0.05517241379310345,
+          "n_pos": 3833,
+          "n_neg": 2900
+        }
+      },
+      "one firm's swap regret (random)": {
+        "auc": 0.8896979497467546,
+        "at_0.005": {
+          "tpr": 0.8267675450039134,
+          "fpr": 0.12689655172413794,
+          "n_pos": 3833,
+          "n_neg": 2900
+        },
+        "at_0.01": {
+          "tpr": 0.7941560135663971,
+          "fpr": 0.08793103448275862,
+          "n_pos": 3833,
+          "n_neg": 2900
+        },
+        "at_0.02": {
+          "tpr": 0.7492825463083747,
+          "fpr": 0.05241379310344828,
+          "n_pos": 3833,
+          "n_neg": 2900
+        }
+      },
+      "lower of the two swap regrets": {
+        "auc": 0.8451285569059978,
+        "at_0.005": {
+          "tpr": 0.6924080354813462,
+          "fpr": 0.11448275862068966,
+          "n_pos": 3833,
+          "n_neg": 2900
+        },
+        "at_0.01": {
+          "tpr": 0.6511870597443256,
+          "fpr": 0.07655172413793103,
+          "n_pos": 3833,
+          "n_neg": 2900
+        },
+        "at_0.02": {
+          "tpr": 0.6089225150013045,
+          "fpr": 0.0503448275862069,
+          "n_pos": 3833,
+          "n_neg": 2900
+        }
+      }
+    }
+  },
+  "groups": {
+    "Bertrand | Exp3 vs Commit": {
+      "n": 100,
+      "gain": 0.4629263961981904,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.0004395679165513622,
+      "swap_regret_firm1": 0.07836433073899748,
+      "ext_regret_max": 0.07836433073899748,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Exp3 vs Commit (exact)": {
+      "n": 100,
+      "gain": 0.4495566378446489,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.00021675977287521352,
+      "swap_regret_firm1": 0.07493195638144463,
+      "ext_regret_max": 0.07493195638144463,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Exp3 vs Exp3": {
+      "n": 100,
+      "gain": 0.04437645690455796,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0012500946474841824,
+      "swap_regret_firm1": 0.0012953809827451423,
+      "ext_regret_max": 0.0014897226843567479,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "MM tick 1/16 | Exp3 vs Exp3": {
+      "n": 100,
+      "gain": 0.2815201227024052,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.12022170491537937,
+      "swap_regret_firm1": 0.13217355770137404,
+      "ext_regret_max": 0.15315488175332975,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 1.0
+    },
+    "MM tick 1/8 | Exp3 vs Exp3": {
+      "n": 100,
+      "gain": 0.3105394451483521,
+      "share_labeled_collusive": 0.67,
+      "swap_regret_firm0": 0.08098418061010795,
+      "swap_regret_firm1": 0.07721074442504308,
+      "ext_regret_max": 0.09659191970854895,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 1.0
+    },
+    "MM tick 1/4 | Exp3 vs Exp3": {
+      "n": 100,
+      "gain": 0.5415479559373191,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.012227268834085784,
+      "swap_regret_firm1": 0.012568189511833592,
+      "ext_regret_max": 0.014162669847473244,
+      "flagged_pair_swap": 0.98,
+      "flagged_firm0_swap": 0.78
+    },
+    "MM tick 1/2 | Exp3 vs Exp3": {
+      "n": 100,
+      "gain": 0.8177505908994084,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.006684494003241857,
+      "swap_regret_firm1": 0.006586664039429399,
+      "ext_regret_max": 0.007886760881418592,
+      "flagged_pair_swap": 0.17,
+      "flagged_firm0_swap": 0.12
+    },
+    "MM tick 1/16 | Exp3 vs Exp3, T = 10M": {
+      "n": 100,
+      "gain": 0.20821725898934876,
+      "share_labeled_collusive": 0.69,
+      "swap_regret_firm0": 0.06100437597250861,
+      "swap_regret_firm1": 0.06359632633541612,
+      "ext_regret_max": 0.07411315350415638,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 1.0
+    },
+    "Bertrand | Exp3 vs FTPL": {
+      "n": 100,
+      "gain": 0.028584351338633594,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0013793025949224037,
+      "swap_regret_firm1": 0.0006257487481272927,
+      "ext_regret_max": 0.001379302443027517,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Exp3 vs Swap-regret": {
+      "n": 100,
+      "gain": 0.018615777770262312,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0016504380174203082,
+      "swap_regret_firm1": 0.0002396570647430085,
+      "ext_regret_max": 0.0016504379262833623,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | FTPL vs Commit": {
+      "n": 100,
+      "gain": 0.46819852762167957,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.00021602198586314513,
+      "swap_regret_firm1": 0.07779156715056983,
+      "ext_regret_max": 0.07779156715056983,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | FTPL vs Commit (exact)": {
+      "n": 100,
+      "gain": 0.44978802198691753,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 3.009227074790566e-06,
+      "swap_regret_firm1": 0.07499103630646994,
+      "ext_regret_max": 0.07499103630646994,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | FTPL vs FTPL": {
+      "n": 100,
+      "gain": -0.004009573909166969,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0004108570648421761,
+      "swap_regret_firm1": 0.000410623724908904,
+      "ext_regret_max": 0.0004122732474560764,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Hedge vs Commit": {
+      "n": 100,
+      "gain": 0.4950618188153152,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 2.669662829570041e-05,
+      "swap_regret_firm1": 0.07449868851240514,
+      "ext_regret_max": 0.07449868851240514,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Hedge vs Commit (exact)": {
+      "n": 100,
+      "gain": 0.44977061262673806,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 2.0367014448585683e-06,
+      "swap_regret_firm1": 0.07499568254391036,
+      "ext_regret_max": 0.07499568254391036,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Hedge vs Exp3": {
+      "n": 100,
+      "gain": 0.01053802326552323,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.00017008087870458378,
+      "swap_regret_firm1": 0.0016758554883884525,
+      "ext_regret_max": 0.0016758553972515266,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Hedge vs FTPL": {
+      "n": 100,
+      "gain": -0.02006742411023285,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 2.3434478757744514e-07,
+      "swap_regret_firm1": 0.00018506631390379,
+      "ext_regret_max": 0.00018506631390379,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Hedge vs Hedge": {
+      "n": 100,
+      "gain": -0.02376502607606211,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 6.848551509230915e-09,
+      "swap_regret_firm1": 1.0598948766427086e-08,
+      "ext_regret_max": 1.4838528269445205e-08,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "MM tick 1/16 | Hedge vs Hedge": {
+      "n": 100,
+      "gain": 0.150143885542728,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0,
+      "swap_regret_firm1": 0.0,
+      "ext_regret_max": 0.0,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "MM tick 1/8 | Hedge vs Hedge": {
+      "n": 100,
+      "gain": 0.23800552253255663,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0,
+      "swap_regret_firm1": 0.0,
+      "ext_regret_max": 0.0,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "MM tick 1/4 | Hedge vs Hedge": {
+      "n": 100,
+      "gain": 0.5549699932267772,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0,
+      "swap_regret_firm1": 0.0,
+      "ext_regret_max": 0.0,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "MM tick 1/2 | Hedge vs Hedge": {
+      "n": 100,
+      "gain": 0.8243606353500639,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0,
+      "swap_regret_firm1": 0.0,
+      "ext_regret_max": 0.0,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "MM tick 1/16 | Hedge vs Hedge, T = 10M": {
+      "n": 100,
+      "gain": 0.150143885542728,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0,
+      "swap_regret_firm1": 0.0,
+      "ext_regret_max": 0.0,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Hedge vs Swap-regret": {
+      "n": 100,
+      "gain": -0.022577663136185974,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 1.94104892767899e-05,
+      "swap_regret_firm1": 3.945929767362521e-05,
+      "ext_regret_max": 3.945929767362521e-05,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Q-learning limit cycle (\u03b4 = 0)": {
+      "n": 200,
+      "gain": 0.20622904921604054,
+      "share_labeled_collusive": 0.72,
+      "swap_regret_firm0": 0.007338415854564404,
+      "swap_regret_firm1": 0.007379100980427018,
+      "ext_regret_max": 0.007826196046149625,
+      "flagged_pair_swap": 0.42,
+      "flagged_firm0_swap": 0.285
+    },
+    "Bertrand | Q-learning limit cycle (\u03b4 = 0.25)": {
+      "n": 200,
+      "gain": 0.16246259287981035,
+      "share_labeled_collusive": 0.485,
+      "swap_regret_firm0": 0.008905306638780959,
+      "swap_regret_firm1": 0.008803221684680727,
+      "ext_regret_max": 0.010489873301811052,
+      "flagged_pair_swap": 0.47,
+      "flagged_firm0_swap": 0.36
+    },
+    "Bertrand | Q-learning limit cycle (\u03b4 = 0.5)": {
+      "n": 200,
+      "gain": 0.2104707648477248,
+      "share_labeled_collusive": 0.605,
+      "swap_regret_firm0": 0.010632971645897387,
+      "swap_regret_firm1": 0.011389640900534119,
+      "ext_regret_max": 0.01423928233494188,
+      "flagged_pair_swap": 0.4,
+      "flagged_firm0_swap": 0.295
+    },
+    "Bertrand | Q-learning limit cycle (\u03b4 = 0.75)": {
+      "n": 200,
+      "gain": 0.440502799406045,
+      "share_labeled_collusive": 0.955,
+      "swap_regret_firm0": 0.03281439367128306,
+      "swap_regret_firm1": 0.03341600491312025,
+      "ext_regret_max": 0.041226582382840285,
+      "flagged_pair_swap": 0.905,
+      "flagged_firm0_swap": 0.755
+    },
+    "Bertrand | Q-learning limit cycle (\u03b4 = 0.9)": {
+      "n": 200,
+      "gain": 0.6926332921027009,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.06952371225606856,
+      "swap_regret_firm1": 0.07327452833832206,
+      "ext_regret_max": 0.0864143917666367,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 0.96
+    },
+    "Bertrand | Q-learning limit cycle (\u03b4 = 0.95)": {
+      "n": 1000,
+      "gain": 0.8472458248160452,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.11425470897274537,
+      "swap_regret_firm1": 0.11477624702568923,
+      "ext_regret_max": 0.13119279766065767,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 1.0
+    },
+    "Bertrand | Q-learning vs Commit": {
+      "n": 100,
+      "gain": 0.453860684285319,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.00043871290908783833,
+      "swap_regret_firm1": 0.07949963306120188,
+      "ext_regret_max": 0.07949963306120188,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Q-learning vs Commit (exact)": {
+      "n": 100,
+      "gain": 0.44544194451691443,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 9.755233768302563e-05,
+      "swap_regret_firm1": 0.07549062123652575,
+      "ext_regret_max": 0.07549062123652575,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Q-learning vs Exp3": {
+      "n": 100,
+      "gain": 0.07180279270763204,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.002552830932653325,
+      "swap_regret_firm1": 0.0020039528303319263,
+      "ext_regret_max": 0.0028517124321636887,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Q-learning vs FTPL": {
+      "n": 100,
+      "gain": 0.07778302989746003,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0008418470455831162,
+      "swap_regret_firm1": 0.001324381069373901,
+      "ext_regret_max": 0.0013409006052137996,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Q-learning vs Hedge": {
+      "n": 100,
+      "gain": 0.116639555891041,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 6.798459249812594e-05,
+      "swap_regret_firm1": 1.0126326444037658e-11,
+      "ext_regret_max": 6.798459249809707e-05,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Q-learning vs Q-learning": {
+      "n": 100,
+      "gain": 0.832275059545132,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.10679045806366169,
+      "swap_regret_firm1": 0.11287257042853847,
+      "ext_regret_max": 0.12425080888575005,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 1.0
+    },
+    "MM tick 1/16 | Q-learning vs Q-learning": {
+      "n": 100,
+      "gain": 0.8381338756681123,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.7998683181446985,
+      "swap_regret_firm1": 0.7754371724820679,
+      "ext_regret_max": 0.5770970573763674,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 1.0
+    },
+    "MM tick 1/8 | Q-learning vs Q-learning": {
+      "n": 100,
+      "gain": 0.85273723754361,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.7359883703732193,
+      "swap_regret_firm1": 0.7464512183971352,
+      "ext_regret_max": 0.5872952298299532,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 1.0
+    },
+    "MM tick 1/4 | Q-learning vs Q-learning": {
+      "n": 100,
+      "gain": 0.8652009395263589,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.6565561373290036,
+      "swap_regret_firm1": 0.677644789050712,
+      "ext_regret_max": 0.6189552811944052,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 1.0
+    },
+    "MM tick 1/2 | Q-learning vs Q-learning": {
+      "n": 100,
+      "gain": 0.8542470553434245,
+      "share_labeled_collusive": 0.31,
+      "swap_regret_firm0": 0.40910544170984253,
+      "swap_regret_firm1": 0.3853959063328205,
+      "ext_regret_max": 0.39587791796549593,
+      "flagged_pair_swap": 0.8,
+      "flagged_firm0_swap": 0.8
+    },
+    "MM tick 1/16 | Q-learning vs Q-learning, unscaled \u03b2": {
+      "n": 100,
+      "gain": 0.6454640737568339,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.2925742391600195,
+      "swap_regret_firm1": 0.2939919494237555,
+      "ext_regret_max": 0.29006844670897874,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 1.0
+    },
+    "MM tick 1/8 | Q-learning vs Q-learning, unscaled \u03b2": {
+      "n": 100,
+      "gain": 0.848733895414816,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 0.6986833404586905,
+      "swap_regret_firm1": 0.7028663074663527,
+      "ext_regret_max": 0.5587857240922901,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 1.0
+    },
+    "MM tick 1/4 | Q-learning vs Q-learning, unscaled \u03b2": {
+      "n": 100,
+      "gain": 0.8306944480220271,
+      "share_labeled_collusive": 0.99,
+      "swap_regret_firm0": 0.6426701216488544,
+      "swap_regret_firm1": 0.6252865559507047,
+      "ext_regret_max": 0.6253652962417916,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 1.0
+    },
+    "MM tick 1/2 | Q-learning vs Q-learning, unscaled \u03b2": {
+      "n": 100,
+      "gain": 0.8320618775355494,
+      "share_labeled_collusive": 0.25,
+      "swap_regret_firm0": 0.26852353590312866,
+      "swap_regret_firm1": 0.24812673397406496,
+      "ext_regret_max": 0.2798624902897728,
+      "flagged_pair_swap": 0.58,
+      "flagged_firm0_swap": 0.58
+    },
+    "Bertrand | Q-learning vs Swap-regret": {
+      "n": 100,
+      "gain": 0.061898483510449964,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0038500205882268956,
+      "swap_regret_firm1": 0.0011636391998678785,
+      "ext_regret_max": 0.00385002058822689,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Swap-regret vs Commit": {
+      "n": 100,
+      "gain": 0.4855331520981745,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 9.40610301419864e-05,
+      "swap_regret_firm1": 0.07566762845229069,
+      "ext_regret_max": 0.07566762845229069,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Swap-regret vs Commit (exact)": {
+      "n": 100,
+      "gain": 0.44976657386847485,
+      "share_labeled_collusive": 1.0,
+      "swap_regret_firm0": 2.871674233306809e-06,
+      "swap_regret_firm1": 0.07499667575400329,
+      "ext_regret_max": 0.07499667575400329,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Swap-regret vs FTPL": {
+      "n": 100,
+      "gain": -0.007768789145789299,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 4.063646474678606e-05,
+      "swap_regret_firm1": 0.0007321349766600993,
+      "ext_regret_max": 0.0007321349766600993,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "Bertrand | Swap-regret vs Swap-regret": {
+      "n": 100,
+      "gain": -0.023558820176857117,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 5.150832592506482e-06,
+      "swap_regret_firm1": 5.178477330820552e-06,
+      "ext_regret_max": 5.317987724723361e-06,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "MM tick 1/16 | Swap-regret vs Swap-regret": {
+      "n": 100,
+      "gain": 0.20520537072775213,
+      "share_labeled_collusive": 0.89,
+      "swap_regret_firm0": 0.0633726085666933,
+      "swap_regret_firm1": 0.051827327059687456,
+      "ext_regret_max": 0.0773217572211865,
+      "flagged_pair_swap": 1.0,
+      "flagged_firm0_swap": 0.99
+    },
+    "MM tick 1/8 | Swap-regret vs Swap-regret": {
+      "n": 100,
+      "gain": 0.23800552253255663,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0,
+      "swap_regret_firm1": 0.0,
+      "ext_regret_max": 0.0,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "MM tick 1/4 | Swap-regret vs Swap-regret": {
+      "n": 100,
+      "gain": 0.5549699932267772,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0,
+      "swap_regret_firm1": 0.0,
+      "ext_regret_max": 0.0,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "MM tick 1/2 | Swap-regret vs Swap-regret": {
+      "n": 100,
+      "gain": 0.8243606353500639,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0,
+      "swap_regret_firm1": 0.0,
+      "ext_regret_max": 0.0,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    },
+    "MM tick 1/16 | Swap-regret vs Swap-regret, T = 10M": {
+      "n": 33,
+      "gain": 0.15014388554272798,
+      "share_labeled_collusive": 0.0,
+      "swap_regret_firm0": 0.0,
+      "swap_regret_firm1": 0.0,
+      "ext_regret_max": 0.0,
+      "flagged_pair_swap": 0.0,
+      "flagged_firm0_swap": 0.0
+    }
+  },
+  "misspecification": {
+    "logit \u03bc \u221220%": {
+      "auc": 0.9985351862811884,
+      "tpr": 1.0,
+      "fpr": 0.5640558591378263,
+      "n_pos": 2853,
+      "n_neg": 1647
+    },
+    "logit \u03bc +20%": {
+      "auc": 0.9109687796546035,
+      "tpr": 0.8657553452506134,
+      "fpr": 0.01700060716454159,
+      "n_pos": 2853,
+      "n_neg": 1647
+    },
+    "marginal cost \u221210%": {
+      "auc": 0.9987292746309715,
+      "tpr": 1.0,
+      "fpr": 0.5737704918032787,
+      "n_pos": 2853,
+      "n_neg": 1647
+    },
+    "marginal cost +10%": {
+      "auc": 0.8771282415361411,
+      "tpr": 0.8594461969856292,
+      "fpr": 0.22404371584699453,
+      "n_pos": 2853,
+      "n_neg": 1647
+    },
+    "informed share 0.2": {
+      "auc": 0.9646912715604997,
+      "tpr": 1.0,
+      "fpr": 0.7182761372705507,
+      "n_pos": 980,
+      "n_neg": 1253
+    },
+    "informed share 0.4": {
+      "auc": 0.9465796374415687,
+      "tpr": 1.0,
+      "fpr": 0.41500399042298486,
+      "n_pos": 980,
+      "n_neg": 1253
+    },
+    "liquidity \u03ba \u221220%": {
+      "auc": 0.959656823623304,
+      "tpr": 1.0,
+      "fpr": 0.20430965682362331,
+      "n_pos": 980,
+      "n_neg": 1253
+    },
+    "liquidity \u03ba +20%": {
+      "auc": 0.9598889196540549,
+      "tpr": 1.0,
+      "fpr": 0.22585794094173983,
+      "n_pos": 980,
+      "n_neg": 1253
+    }
+  },
+  "windows": {
+    "windows": [
+      100,
+      1000,
+      10000,
+      100000
+    ],
+    "pairs": {
+      "Exp3 vs Commit": {
+        "labeled_collusive": 1.0,
+        "flag_rate": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "Exp3 vs Exp3": {
+        "labeled_collusive": 0.0,
+        "flag_rate": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "FTPL vs FTPL": {
+        "labeled_collusive": 0.0,
+        "flag_rate": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Hedge vs Commit": {
+        "labeled_collusive": 1.0,
+        "flag_rate": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "Hedge vs Hedge": {
+        "labeled_collusive": 0.0,
+        "flag_rate": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Q-learning vs Hedge": {
+        "labeled_collusive": 0.0,
+        "flag_rate": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Q-learning vs Q-learning": {
+        "labeled_collusive": 1.0,
+        "flag_rate": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "Swap-regret vs Swap-regret": {
+        "labeled_collusive": 0.0,
+        "flag_rate": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "tpr": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "fpr": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "auc": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "theory_check": {
+    "sessions_checked": 600,
+    "min_slack": 0.0,
+    "violations": 0
+  }
+}
