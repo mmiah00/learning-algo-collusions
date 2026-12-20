@@ -64,3 +64,36 @@ def test_monopoly_requires_large_regret(game):
     # Full collusion is an eps-CCE only once eps covers the gain from undercutting.
     gain = max_gain_frontier(profits, cb.pi_nash, cb.pi_monopoly, [0.5], "cce")[0]
     assert gain > 0.99
+
+
+# ---------------------------------------------------------------------------
+# One-sided bounds (rival's best payoff against a single no-regret learner)
+# ---------------------------------------------------------------------------
+def test_one_sided_ce_equals_stackelberg_value():
+    """With only the learner's swap-regret constraints, the rival's best payoff
+    is its Stackelberg commitment value (exact, indifferent learner)."""
+    from src.commitment import stackelberg_commitment
+    from src.equilibria import one_sided_bound
+
+    env = LogitBertrand.calvano_baseline()
+    P = env.grid_profits(env.price_grid())
+    rng = np.random.default_rng(3)
+    for profits in [P, rng.random((6, 6, 2)), rng.random((8, 8, 2))]:
+        for learner in (0, 1):
+            b = one_sided_bound(profits, learner, "ce", 0.0)
+            com = stackelberg_commitment(profits, learner=learner, margin=0.0)
+            assert b.profits[1 - learner] == pytest.approx(com.committer_profit, abs=1e-8)
+
+
+def test_one_sided_bounds_ordering():
+    """Fewer constraints, more room: two-sided CE <= one-sided CE <= one-sided CCE,
+    and the bounds grow with eps."""
+    from src.equilibria import one_sided_bound
+
+    rng = np.random.default_rng(4)
+    profits = rng.random((7, 7, 2))
+    ce = one_sided_bound(profits, 1, "ce").profits[0]
+    cce = one_sided_bound(profits, 1, "cce").profits[0]
+    two = extreme_equilibrium(profits, "ce", 0.0, True, players=(0, 1), weights=(1, 0)).profits[0]
+    assert two <= ce + 1e-9 <= cce + 2e-9
+    assert one_sided_bound(profits, 1, "ce", 0.05).profits[0] >= ce - 1e-9

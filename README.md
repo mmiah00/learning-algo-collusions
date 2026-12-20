@@ -43,6 +43,7 @@ The academic literature since Calvano et al. has turned this into a question abo
 - **Swap regret as an audit test.** Hartline, Long & Zhang (2024) propose auditing a seller's *calibrated* (swap) regret. A seller whose prices are close to best responses to the market conditions it faces passes; one sustaining supra-competitive prices cannot. Hartline, Wang & Zhang (2025) argue that external regret alone is too weak a standard. Chassang & Ortner (2023) review the wider regulatory process (detection, burden of proof, "safe" screening tests), including AI-driven collusion.
 - **One-sided guarantees are not enough.** Arunachaleswaran, Collina, Kannan, Roth & Ziani (ITCS 2025) show that when one firm deploys a no-regret algorithm and its rival optimizes against it, high prices can arise without threats. Deploying an algorithm is a form of commitment.
 - **Market makers and tick size.** Cartea, Chang & Penalva find that learning market makers can extract rents and that tick size matters. Dou, Goldstein & Ji (NBER, 2025) find similar results for reinforcement-learning speculators. Christie & Schultz (1994) documented Nasdaq dealers avoiding odd-eighth quotes, which kept spreads wide.
+- **Punishment is not the only route.** Hansen, Misra & Pai (2021) show that simple bandit pricing algorithms that ignore their rival's price can also reach supra-competitive prices, because their price experiments become correlated.
 
 This project connects these threads to course theory (correlated equilibria, no-regret learning, Stackelberg commitment) in one reproducible simulation study.
 
@@ -360,8 +361,9 @@ cd paper && pdflatex paper && pdflatex paper # rebuild the paper (figures come f
 - Christie, W. G., & Schultz, P. H. (1994). Why do NASDAQ market makers avoid odd-eighth quotes? *Journal of Finance*, 49(5), 1813–1840.
 - Conitzer, V., & Sandholm, T. (2006). Computing the optimal strategy to commit to. *Proceedings of the 7th ACM Conference on Electronic Commerce*, 82–90.
 - Dou, W. W., Goldstein, I., & Ji, Y. (2025). AI-powered trading, algorithmic collusion, and price efficiency. NBER Working Paper 34054.
+- Deng, Y., Schneider, J., & Sivan, B. (2019). Strategizing against no-regret learners. *Advances in Neural Information Processing Systems 32 (NeurIPS 2019)*.
 - Feldman, M., Lucier, B., & Nisan, N. (2016). Correlated and coarse equilibria of single-item auctions. *WINE 2016*, LNCS 10123, 131–144.
 - Glosten, L. R., & Milgrom, P. R. (1985). Bid, ask and transaction prices in a specialist market with heterogeneously informed traders. *Journal of Financial Economics*, 14(1), 71–100.
-- Hansen, K. T., Misra, K., & Pai, M. M. (2021). Algorithmic collusion: Supra-competitive prices via independent algorithms. *Marketing Science*, 40(1), 1–12.
+- Hansen, K. T., Misra, K., & Pai, M. M. (2021). Frontiers: Algorithmic collusion: Supra-competitive prices via independent algorithms. *Marketing Science*, 40(1), 1–12.
 - Hartline, J. D., Long, S., & Zhang, C. (2024). Regulation of algorithmic collusion. *Proceedings of the Symposium on Computer Science and Law (CSLAW '24)*, 98–108. arXiv:2401.15794.
 - Hartline, J. D., Wang, C., & Zhang, C. (2025). Regulation of algorithmic collusion, refined: Testing pessimistic calibrated regret. *CSLAW '25*. arXiv:2501.09740.

@@ -10,7 +10,7 @@ We replicate the central result of Calvano, Calzolari, Denicolò and Pastorello 
 
 ## 1. Introduction
 
-Pricing on platforms, in retail, and in financial markets is increasingly set by algorithms that learn from data. Antitrust law targets *agreements* and *communication*, not outcomes. If algorithms can learn on their own to keep prices high, existing law may not reach them. Calvano, Calzolari, Denicolò and Pastorello (2020) showed that this is possible: two independent Q-learning agents in a repeated logit Bertrand duopoly learn prices well above the competitive level and sustain them with reward-and-punishment strategies, without any communication.
+Pricing on platforms, in retail, and in financial markets is increasingly set by algorithms that learn from data. Antitrust law targets *agreements* and *communication*, not outcomes. If algorithms can learn on their own to keep prices high, existing law may not reach them. Calvano, Calzolari, Denicolò and Pastorello (2020) showed that this is possible: two independent Q-learning agents in a repeated logit Bertrand duopoly learn prices well above the competitive level and sustain them with reward-and-punishment strategies, without any communication. Hansen, Misra and Pai (2021) show that punishment is not the only route: simple bandit pricing algorithms that ignore their rival's price can also reach supra-competitive prices, because their price experiments become correlated.
 
 The literature since has recast the question in terms of **learning guarantees**. An algorithm has *no external regret* if, in hindsight, no fixed price would have done better on average. It has *no swap regret* if no price-by-price replacement rule ("whenever I charged *a*, charge *b* instead") would have done better. Time-averaged play of no-external-regret learners converges to the set of coarse correlated equilibria (CCE), and play of no-swap-regret learners to the set of correlated equilibria (CE). These guarantees suggest both an explanation and a remedy:
 
@@ -592,9 +592,12 @@ Raw learned strategies are saved to `results/*.npz`, and headline numbers to `re
 - Blum, A., & Mansour, Y. (2007). From external to internal regret. *Journal of Machine Learning Research*, 8, 1307–1324.
 - Calvano, E., Calzolari, G., Denicolò, V., & Pastorello, S. (2020). Artificial intelligence, algorithmic pricing, and collusion. *American Economic Review*, 110(10), 3267–3297.
 - Cartea, Á., Chang, P., & Penalva, J. Algorithmic collusion in electronic markets: The impact of tick size. Working paper.
+- Chassang, S., & Ortner, J. (2023). Regulating collusion. *Annual Review of Economics*, 15, 177–204.
 - Christie, W. G., & Schultz, P. H. (1994). Why do NASDAQ market makers avoid odd-eighth quotes? *Journal of Finance*, 49(5), 1813–1840.
 - Conitzer, V., & Sandholm, T. (2006). Computing the optimal strategy to commit to. *Proceedings of the 7th ACM Conference on Electronic Commerce*, 82–90.
+- Deng, Y., Schneider, J., & Sivan, B. (2019). Strategizing against no-regret learners. *Advances in Neural Information Processing Systems 32 (NeurIPS 2019)*.
 - Feldman, M., Lucier, B., & Nisan, N. (2016). Correlated and coarse equilibria of single-item auctions. *Web and Internet Economics (WINE 2016)*, Lecture Notes in Computer Science 10123, 131–144.
 - Glosten, L. R., & Milgrom, P. R. (1985). Bid, ask and transaction prices in a specialist market with heterogeneously informed traders. *Journal of Financial Economics*, 14(1), 71–100.
+- Hansen, K. T., Misra, K., & Pai, M. M. (2021). Frontiers: Algorithmic collusion: Supra-competitive prices via independent algorithms. *Marketing Science*, 40(1), 1–12.
 - Hartline, J. D., Long, S., & Zhang, C. (2024). Regulation of algorithmic collusion. *Proceedings of the Symposium on Computer Science and Law (CSLAW '24)*, 98–108. arXiv:2401.15794.
 - Hartline, J. D., Wang, C., & Zhang, C. (2025). Regulation of algorithmic collusion, refined: Testing pessimistic calibrated regret. *CSLAW '25*. arXiv:2501.09740.
