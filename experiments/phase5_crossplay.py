@@ -120,22 +120,33 @@ def bound_check(env, d, tick):
 
 
 def simulate(env, sessions, seed):
-    data = {}
+    """Run every cell, saving after each one. Cells already in a saved file with
+    the same sessions and seed are reused, so an interrupted run resumes."""
+    meta = {"meta|sessions": np.array(sessions), "meta|seed": np.array(seed)}
+    data = dict(meta)
+    if NPZ.exists():
+        with np.load(NPZ) as f:
+            old = {k: f[k] for k in f.files}
+        if all(k in old and int(old[k]) == int(v) for k, v in meta.items()):
+            data = old
+            print(f"Resuming from {NPZ.name}")
     for i, tick in enumerate(TICKS):
         for j, algo in enumerate(LEARNERS):
-            if (algo, tick) in SKIP:
+            if (algo, tick) in SKIP or f"{algo}|{tick}|T" in data:
                 continue
             out = batch(env, algo, tick, sessions, seed + 100 * i + j)
             out |= bound_check(env, out, tick)
             for f, v in out.items():
                 data[f"{algo}|{tick}|{f}"] = v
-    np.savez_compressed(NPZ, **data)
+            np.savez_compressed(NPZ, **data)
     return data
 
 
 def cells(data):
     out = {}
     for key, v in data.items():
+        if key.startswith("meta|"):
+            continue
         algo, tick, f = key.split("|")
         out.setdefault((algo, float(tick)), {})[f] = v
     return out
@@ -216,7 +227,7 @@ def plot(summary, path):
              zorder=3)
 
     for k, algo in enumerate(LEARNERS, start=1):
-        xs = [i for i, t in enumerate(TICK_LABELS) if algo in res[t]]
+        xs = [i for i, t in enumerate(TICK_LABELS) if algo in res.get(t, {})]
         ql = [res[TICK_LABELS[i]][algo]["ql_gain"]["mean"] for i in xs]
         ln = [res[TICK_LABELS[i]][algo]["learner_gain"]["mean"] for i in xs]
         bs = [res[TICK_LABELS[i]][algo]["best_spread"]["mean"] for i in xs]
@@ -248,8 +259,8 @@ def plot(summary, path):
     ax1.set_ylabel("Profit gain Δ  (0 = competitive, 1 = monopoly)")
     ax1.set_title("A. Each dealer's profit gain", loc="left", fontsize=11, fontweight="bold")
     ax1.legend(loc="lower left", frameon=False, fontsize=9, labelcolor=TEXT)
-    ax1.text(0.99, 0.98, "solid: Q-learner    dashed, hollow: no-regret rival",
-             transform=ax1.transAxes, ha="right", va="top", fontsize=8.5, color=TEXT_2)
+    ax1.text(0.99, 0.02, "solid: Q-learner    dashed, hollow: no-regret rival",
+             transform=ax1.transAxes, ha="right", va="bottom", fontsize=8.5, color=TEXT_2)
     ax2.set_ylim(0, 2.2)
     ax2.set_ylabel("Average best quoted half-spread")
     ax2.set_title("B. Best quote (what takers pay)", loc="left", fontsize=11, fontweight="bold")
