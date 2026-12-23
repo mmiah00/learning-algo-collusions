@@ -18,7 +18,7 @@ The literature since has recast the question in terms of **learning guarantees**
 - **Remedy.** Hartline, Long and Zhang (2024) propose auditing a seller's calibrated (swap) regret as a regulatory test, and Hartline, Wang and Zhang (2025) argue that external regret is too weak a standard. Chassang and Ortner (2023) review how such screening tests fit into the wider process of regulating collusion.
 - **A caveat.** Arunachaleswaran, Collina, Kannan, Roth and Ziani (2025) show that one-sided guarantees are not enough: when one firm deploys a no-regret algorithm and its rival optimizes against it, high prices can arise without threats.
 
-This report connects these threads to course theory (correlated equilibria, no-regret learning, Stackelberg commitment) in one reproducible simulation study. We ask five questions:
+This report connects these threads to the theory of correlated equilibria, no-regret learning, and Stackelberg commitment in one reproducible simulation study. We ask five questions:
 
 1. **Replication.** Does the Calvano result replicate, and are the learned strategies actually equilibria of the repeated game? (Section 3)
 2. **Regret type.** Does the kind of regret guarantee (external vs. swap) decide whether collusion emerges, and which algorithm would a firm choose to deploy? (Section 4)

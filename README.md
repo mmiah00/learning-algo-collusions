@@ -45,7 +45,7 @@ The academic literature since Calvano et al. has turned this into a question abo
 - **Market makers and tick size.** Cartea, Chang & Penalva find that learning market makers can extract rents and that tick size matters. Dou, Goldstein & Ji (NBER, 2025) find similar results for reinforcement-learning speculators. Christie & Schultz (1994) documented Nasdaq dealers avoiding odd-eighth quotes, which kept spreads wide.
 - **Punishment is not the only route.** Hansen, Misra & Pai (2021) show that simple bandit pricing algorithms that ignore their rival's price can also reach supra-competitive prices, because their price experiments become correlated.
 
-This project connects these threads to course theory (correlated equilibria, no-regret learning, Stackelberg commitment) in one reproducible simulation study.
+This project connects these threads to the theory of correlated equilibria, no-regret learning, and Stackelberg commitment in one reproducible simulation study.
 
 ---
 
